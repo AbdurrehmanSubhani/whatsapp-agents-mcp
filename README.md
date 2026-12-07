@@ -15,7 +15,7 @@ from your phone.
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/AbdurrehmanSubhani/whatsapp-agents-mcp?style=social)](https://github.com/AbdurrehmanSubhani/whatsapp-agents-mcp/stargazers)
 
-[**Quick start**](#-quick-start) · [**Use cases**](#-what-you-can-do) · [**Setup by client**](#-setup-by-client) · [**Tools**](#-tools) · [**FAQ**](#-faq)
+[**Quick start**](#quick-start) · [**Use cases**](#what-you-can-do) · [**Setup by client**](#setup-by-client) · [**Tools**](#tools) · [**FAQ**](#faq)
 
 </div>
 
@@ -28,40 +28,40 @@ Claude Code, and agents you build yourself with an MCP SDK.
 
 ## Table of contents
 
-- [Why](#-why)
-- [What you can do](#-what-you-can-do)
-- [Quick start](#-quick-start)
-- [Setup by client](#-setup-by-client)
-- [Live push: always-connected sessions](#-live-push-always-connected-sessions)
-- [Tools](#-tools)
-- [How it works](#-how-it-works)
-- [Configuration](#%EF%B8%8F-configuration)
-- [Security](#-security)
-- [FAQ](#-faq)
-- [Troubleshooting](#-troubleshooting)
-- [Contributing](#-contributing)
-- [License](#-license)
+- [Why](#why)
+- [What you can do](#what-you-can-do)
+- [Quick start](#quick-start)
+- [Setup by client](#setup-by-client)
+- [Live push: always-connected sessions](#live-push-always-connected-sessions)
+- [Tools](#tools)
+- [How it works](#how-it-works)
+- [Configuration](#configuration)
+- [Security](#security)
+- [FAQ](#faq)
+- [Troubleshooting](#troubleshooting)
+- [Contributing](#contributing)
+- [License](#license)
 
-## ✨ Why
+## Why
 
 Your agents already run long jobs, watch builds and write reports, but they can only reach you through
 a terminal or a chat tab. WhatsApp is the app you actually check. This server gives every MCP-compatible
 agent a real WhatsApp line, built on the official **WhatsApp Agent Platform** API: no web-scraping and no
 unofficial clients.
 
-- 💬 **Two-way:** text, images, voice notes, video, documents, stickers, reactions, quoted replies, read
+- **Two-way:** text, images, voice notes, video, documents, stickers, reactions, quoted replies, read
   receipts and typing indicators.
-- 🔌 **Any client, every transport:** stdio and Streamable HTTP, each serving clients on the current
+- **Any client, every transport:** stdio and Streamable HTTP, each serving clients on the current
   `2026-07-28` MCP spec and on older ones.
-- ⚡ **Live push:** inbound messages appear in an open agent session as they arrive, in clients that
+- **Live push:** inbound messages appear in an open agent session as they arrive, in clients that
   support MCP channels.
-- ✅ **Approve from your phone:** reply `yes abcde` to let the agent run a command.
-- 🔒 **Safe by default:** sender allowlist, sandboxed file access, localhost-only HTTP with
+- **Approve from your phone:** reply `yes abcde` to let the agent run a command.
+- **Safe by default:** sender allowlist, sandboxed file access, localhost-only HTTP with
   DNS-rebinding protection and optional bearer auth.
-- 🧪 **Production-grade:** TypeScript, the official MCP SDK v2, and 45 tests including the real binary
+- **Production-grade:** TypeScript, the official MCP SDK v2, and 45 tests including the real binary
   over stdio.
 
-## 🚀 What you can do
+## What you can do
 
 | You say to your agent | What happens on WhatsApp |
 |---|---|
@@ -69,10 +69,10 @@ unofficial clients.
 | *"Send me today's PR summary."* | A short digest, formatted for mobile. |
 | *"Export the report as PDF and send it to me."* | The file arrives as a WhatsApp document. |
 | *(you, from your phone)* "What failed in last night's run?" | The agent reads the logs and answers in the chat. |
-| *(you, from your phone)* 📷 a whiteboard photo: "turn this into tickets" | The agent downloads the image, reads it and gets to work. |
+| *(you, from your phone)* a whiteboard photo: "turn this into tickets" | The agent downloads the image, reads it and gets to work. |
 | *Agent:* "Deploy to staging? Reply `yes kqzmt`" | You approve or deny risky actions with a reply. |
 
-## ⚡ Quick start
+## Quick start
 
 You need **Node.js 22+** and a WhatsApp agent. It takes about two minutes.
 
@@ -88,9 +88,9 @@ WHATSAPP_API_TOKEN=your-key npx -y whatsapp-agents-mcp pair
 Send the six-digit code it prints to your agent from WhatsApp.
 
 **3. Add the server to your MCP client** using one of the snippets below, then ask your agent to
-*"send me a WhatsApp message saying hi 👋"*.
+*"send me a WhatsApp message saying hi"*.
 
-## 🧩 Setup by client
+## Setup by client
 
 The server is a standard stdio MCP server, started with `npx -y whatsapp-agents-mcp`. It needs one
 environment variable, `WHATSAPP_API_TOKEN`.
@@ -173,7 +173,7 @@ await client.connect(new StdioClientTransport({
 
 // Wait up to 25s for the next message, then answer it.
 const { structuredContent } = await client.callTool({ name: 'whatsapp_get_updates', arguments: { wait_seconds: 25 } });
-await client.callTool({ name: 'whatsapp_send_text', arguments: { text: 'Got it 👍' } });
+await client.callTool({ name: 'whatsapp_send_text', arguments: { text: 'Got it' } });
 ```
 
 </details>
@@ -203,7 +203,7 @@ HTTPS.
 
 </details>
 
-## 📲 Live push: always-connected sessions
+## Live push: always-connected sessions
 
 With plain tools, the agent checks for messages by calling `whatsapp_get_updates`. Its `wait_seconds`
 parameter long-polls, so an agent loop can wait for the next message cheaply.
@@ -222,7 +222,7 @@ claude --dangerously-load-development-channels server:whatsapp
 - Use a dedicated folder and run only **one** push session per agent.
 - Add `-e WHATSAPP_PERMISSION_RELAY=1` to approve the agent's tool use from WhatsApp.
 
-## 🛠 Tools
+## Tools
 
 | Tool | What it does | Hints |
 |---|---|---|
@@ -237,13 +237,13 @@ Every tool has typed input and output schemas and returns `structuredContent`. F
 `isError` results that say what to do, for example *"an agent can only message its creator"* or
 *"rate limited, wait and retry"*.
 
-## 🧠 How it works
+## How it works
 
 ```mermaid
 flowchart LR
-  you["📱 You on WhatsApp"] <-->|messages · files · approvals| wa["WhatsApp Agent Platform<br/>API v1"]
+  you["You on WhatsApp"] <-->|messages · files · approvals| wa["WhatsApp Agent Platform<br/>API v1"]
   wa <-->|long-poll + send| mcp["whatsapp-agents-mcp"]
-  mcp <-->|"MCP: stdio · Streamable HTTP · push"| agents["🤖 Any MCP client or agent"]
+  mcp <-->|"MCP: stdio · Streamable HTTP · push"| agents["Any MCP client or agent"]
 ```
 
 - **One poller per agent.** The platform lets only one long poll run per agent, and a newer one replaces
@@ -256,7 +256,7 @@ flowchart LR
 - **Retries that never double-send.** A send is retried only on 429, or on 503 with code `131016`
   (definitely not sent). When delivery is unknown, the tool says so instead of resending.
 
-## ⚙️ Configuration
+## Configuration
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -280,7 +280,7 @@ whatsapp-agents-mcp pair                      Approve the WhatsApp account that 
 whatsapp-agents-mcp --help | --version
 ```
 
-## 🔒 Security
+## Security
 
 - **Sender gating.** Messages from senders you haven't approved are withheld and never reach the model.
   An open chat line into an AI agent is a prompt-injection vector, and with permission relay on,
@@ -294,7 +294,7 @@ whatsapp-agents-mcp --help | --version
 
 To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
-## ❓ FAQ
+## FAQ
 
 <details>
 <summary><b>Is this an official WhatsApp or Meta project?</b></summary>
@@ -330,7 +330,7 @@ Yes. Use `http` mode with a bearer token and an allowed-hosts list (see the Stre
 above), and put it behind HTTPS.
 </details>
 
-## 🩺 Troubleshooting
+## Troubleshooting
 
 - **No messages arrive.** Look for `withheld message from unapproved sender` on stderr, then run `pair`
   or set `WHATSAPP_ALLOWED_SENDERS`.
@@ -342,7 +342,7 @@ above), and put it behind HTTPS.
 - **Push mode never shows messages.** Check that your client has channels enabled for this server, then
   try `MCP_PROTOCOL_NEGOTIATION=legacy`.
 
-## 🤝 Contributing
+## Contributing
 
 Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -354,11 +354,11 @@ cd whatsapp-agents-mcp && npm install && npm test
 Tests run against [`test/helpers/fakeWhatsApp.ts`](test/helpers/fakeWhatsApp.ts), an in-memory fake of
 the WhatsApp Agent Platform API, so you never need a real key to contribute.
 
-**If this saves you time, please ⭐ star the repo.** It helps other people find it.
+**If this saves you time, a star helps other people find it.**
 
 [![Star History Chart](https://api.star-history.com/svg?repos=AbdurrehmanSubhani/whatsapp-agents-mcp&type=Date)](https://star-history.com/#AbdurrehmanSubhani/whatsapp-agents-mcp&Date)
 
-## 📄 License
+## License
 
 [MIT](LICENSE) © Abdurrehman Subhani
 
