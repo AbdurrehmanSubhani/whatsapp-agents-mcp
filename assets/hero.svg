@@ -1,0 +1,190 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="title desc">
+  <title id="title">whatsapp-agents-mcp: connect any AI agent to WhatsApp</title>
+  <desc id="desc">A phone shows a WhatsApp-style chat with an AI agent: the user asks if the deploy is done, the agent confirms, sends release notes as a PDF, and asks for approval before deploying to staging.</desc>
+  <defs>
+    <radialGradient id="glowA" cx="0.15" cy="0.1" r="0.7">
+      <stop offset="0" stop-color="#25D366" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#25D366" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="0.9" cy="0.95" r="0.6">
+      <stop offset="0" stop-color="#7C5CFF" stop-opacity="0.20"/>
+      <stop offset="1" stop-color="#7C5CFF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#25D366"/>
+      <stop offset="1" stop-color="#5EEAD4"/>
+    </linearGradient>
+    <linearGradient id="avatar" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#25D366"/>
+      <stop offset="1" stop-color="#0EA5A4"/>
+    </linearGradient>
+    <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#ffffff" fill-opacity="0.05"/>
+    </pattern>
+    <pattern id="wall" width="18" height="18" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="1" fill="#ffffff" fill-opacity="0.035"/>
+    </pattern>
+    <clipPath id="screen"><rect x="812" y="44" width="336" height="548" rx="34"/></clipPath>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+      .msg { opacity: 0; animation-duration: 14s; animation-iteration-count: infinite; animation-timing-function: ease-out; }
+      .m1 { animation-name: m1; } .m2 { animation-name: m2; } .m3 { animation-name: m3; }
+      .m4 { animation-name: m4; } .m5 { animation-name: m5; } .m6 { animation-name: m6; }
+      .t1 { animation-name: t1; } .t2 { animation-name: t2; } .t3 { animation-name: t3; }
+      @keyframes m1 { 0%, 4% { opacity: 0; transform: translateY(10px); } 6%, 93% { opacity: 1; transform: translateY(0); } 97%, 100% { opacity: 0; } }
+      @keyframes m2 { 0%, 21% { opacity: 0; transform: translateY(10px); } 23%, 93% { opacity: 1; transform: translateY(0); } 97%, 100% { opacity: 0; } }
+      @keyframes m3 { 0%, 32% { opacity: 0; transform: translateY(10px); } 34%, 93% { opacity: 1; transform: translateY(0); } 97%, 100% { opacity: 0; } }
+      @keyframes m4 { 0%, 48% { opacity: 0; transform: translateY(10px); } 50%, 93% { opacity: 1; transform: translateY(0); } 97%, 100% { opacity: 0; } }
+      @keyframes m5 { 0%, 64% { opacity: 0; transform: translateY(10px); } 66%, 93% { opacity: 1; transform: translateY(0); } 97%, 100% { opacity: 0; } }
+      @keyframes m6 { 0%, 76% { opacity: 0; transform: translateY(10px); } 78%, 93% { opacity: 1; transform: translateY(0); } 97%, 100% { opacity: 0; } }
+      @keyframes t1 { 0%, 9% { opacity: 0; } 10%, 20% { opacity: 1; } 21%, 100% { opacity: 0; } }
+      @keyframes t2 { 0%, 38% { opacity: 0; } 39%, 47% { opacity: 1; } 48%, 100% { opacity: 0; } }
+      @keyframes t3 { 0%, 56% { opacity: 0; } 57%, 63% { opacity: 1; } 64%, 100% { opacity: 0; } }
+      .dot { animation: bounce 1.2s infinite ease-in-out; }
+      .dot.d2 { animation-delay: 0.15s; } .dot.d3 { animation-delay: 0.3s; }
+      @keyframes bounce { 0%, 60%, 100% { transform: translateY(0); opacity: 0.5; } 30% { transform: translateY(-4px); opacity: 1; } }
+      .status { animation: status 14s infinite; }
+      @keyframes status { 0%, 9% { opacity: 1; } 10%, 20% { opacity: 0; } 21%, 38% { opacity: 1; } 39%, 47% { opacity: 0; } 48%, 56% { opacity: 1; } 57%, 63% { opacity: 0; } 64%, 100% { opacity: 1; } }
+      .statusTyping { animation: statusTyping 14s infinite; opacity: 0; }
+      @keyframes statusTyping { 0%, 9% { opacity: 0; } 10%, 20% { opacity: 1; } 21%, 38% { opacity: 0; } 39%, 47% { opacity: 1; } 48%, 56% { opacity: 0; } 57%, 63% { opacity: 1; } 64%, 100% { opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) {
+        .msg { animation: none; opacity: 1; } .typing { display: none; } .dot, .status, .statusTyping { animation: none; }
+      }
+    </style>
+  </defs>
+
+  <!-- background -->
+  <rect width="1280" height="640" fill="#0B141A"/>
+  <rect width="1280" height="640" fill="url(#dots)"/>
+  <rect width="1280" height="640" fill="url(#glowA)"/>
+  <rect width="1280" height="640" fill="url(#glowB)"/>
+
+  <!-- left column -->
+  <g class="sans">
+    <rect x="80" y="112" width="292" height="34" rx="17" fill="#25D366" fill-opacity="0.10" stroke="#25D366" stroke-opacity="0.45"/>
+    <circle cx="100" cy="129" r="5" fill="#25D366"/>
+    <text x="114" y="135" class="mono" font-size="15" fill="#B7F5CE" letter-spacing="1.2">OPEN-SOURCE MCP SERVER</text>
+
+    <text x="78" y="232" font-size="68" font-weight="800" fill="#E9EDEF" letter-spacing="-1.5">Connect any</text>
+    <text x="78" y="308" font-size="68" font-weight="800" fill="#E9EDEF" letter-spacing="-1.5">AI agent to</text>
+    <text x="78" y="384" font-size="68" font-weight="800" fill="url(#brand)" letter-spacing="-1.5">WhatsApp</text>
+
+    <text x="80" y="436" font-size="22" fill="#8696A0">Message your agents from your phone.</text>
+    <text x="80" y="466" font-size="22" fill="#8696A0">Send files, get answers, approve actions.</text>
+
+    <rect x="80" y="494" width="472" height="56" rx="12" fill="#111B21" stroke="#2A3942"/>
+    <text x="104" y="530" class="mono" font-size="21" fill="#E9EDEF"><tspan fill="#25D366">$</tspan> npx -y whatsapp-agents-mcp</text>
+
+    <g font-size="14" fill="#AEBAC1">
+      <rect x="80" y="572" width="66" height="30" rx="15" fill="#ffffff" fill-opacity="0.05" stroke="#2A3942"/>
+      <text x="113" y="592" text-anchor="middle">stdio</text>
+      <rect x="156" y="572" width="146" height="30" rx="15" fill="#ffffff" fill-opacity="0.05" stroke="#2A3942"/>
+      <text x="229" y="592" text-anchor="middle">Streamable HTTP</text>
+      <rect x="312" y="572" width="96" height="30" rx="15" fill="#ffffff" fill-opacity="0.05" stroke="#2A3942"/>
+      <text x="360" y="592" text-anchor="middle">Live push</text>
+      <rect x="418" y="572" width="134" height="30" rx="15" fill="#ffffff" fill-opacity="0.05" stroke="#2A3942"/>
+      <text x="485" y="592" text-anchor="middle">Any MCP client</text>
+    </g>
+  </g>
+
+  <!-- phone -->
+  <rect x="796" y="28" width="368" height="580" rx="48" fill="#05090C" stroke="#2A3942" stroke-width="3"/>
+  <g clip-path="url(#screen)" class="sans">
+    <rect x="812" y="44" width="336" height="548" fill="#0B141A"/>
+    <rect x="812" y="112" width="336" height="480" fill="url(#wall)"/>
+
+    <!-- header -->
+    <rect x="812" y="44" width="336" height="68" fill="#202C33"/>
+    <path d="M836 78 l8 -8 M836 78 l8 8" stroke="#AEBAC1" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+    <circle cx="874" cy="78" r="19" fill="url(#avatar)"/>
+    <rect x="863" y="70" width="22" height="16" rx="5" fill="#0B141A"/>
+    <circle cx="869.5" cy="78" r="2.6" fill="#5EEAD4"/>
+    <circle cx="878.5" cy="78" r="2.6" fill="#5EEAD4"/>
+    <line x1="874" y1="63" x2="874" y2="68" stroke="#0B141A" stroke-width="2"/>
+    <text x="904" y="74" font-size="16" font-weight="600" fill="#E9EDEF">My Agent</text>
+    <text x="904" y="94" font-size="13" fill="#8696A0" class="status">online</text>
+    <text x="904" y="94" font-size="13" fill="#25D366" class="statusTyping">typing…</text>
+
+    <!-- m1 out -->
+    <g class="msg m1">
+      <rect x="944" y="128" width="190" height="44" rx="10" fill="#005C4B"/>
+      <text x="958" y="155" font-size="15.5" fill="#E9EDEF">Is the deploy done?</text>
+      <text x="1093" y="166" font-size="10" fill="#9DCBC1" text-anchor="end">9:41</text>
+      <path d="M1099 161 l3 3 l6 -7 M1104 161 l3 3 l6 -7" stroke="#53BDEB" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    </g>
+
+    <!-- typing 1 -->
+    <g class="msg typing t1">
+      <rect x="826" y="186" width="64" height="38" rx="10" fill="#202C33"/>
+      <circle class="dot" cx="845" cy="205" r="4" fill="#8696A0"/>
+      <circle class="dot d2" cx="858" cy="205" r="4" fill="#8696A0"/>
+      <circle class="dot d3" cx="871" cy="205" r="4" fill="#8696A0"/>
+    </g>
+
+    <!-- m2 in -->
+    <g class="msg m2">
+      <rect x="826" y="186" width="262" height="66" rx="10" fill="#202C33"/>
+      <text x="840" y="212" font-size="15.5" fill="#E9EDEF">Yes, v2.4 is live in prod.</text>
+      <text x="840" y="236" font-size="15.5" fill="#E9EDEF">All 128 tests passed.</text>
+      <text x="1076" y="245" font-size="10" fill="#8696A0" text-anchor="end">9:41</text>
+    </g>
+
+    <!-- m3 out -->
+    <g class="msg m3">
+      <rect x="902" y="266" width="232" height="44" rx="10" fill="#005C4B"/>
+      <text x="916" y="293" font-size="15.5" fill="#E9EDEF">Send me the release notes</text>
+      <text x="1093" y="304" font-size="10" fill="#9DCBC1" text-anchor="end">9:42</text>
+      <path d="M1099 299 l3 3 l6 -7 M1104 299 l3 3 l6 -7" stroke="#53BDEB" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    </g>
+
+    <!-- typing 2 -->
+    <g class="msg typing t2">
+      <rect x="826" y="324" width="64" height="38" rx="10" fill="#202C33"/>
+      <circle class="dot" cx="845" cy="343" r="4" fill="#8696A0"/>
+      <circle class="dot d2" cx="858" cy="343" r="4" fill="#8696A0"/>
+      <circle class="dot d3" cx="871" cy="343" r="4" fill="#8696A0"/>
+    </g>
+
+    <!-- m4 in: document -->
+    <g class="msg m4">
+      <rect x="826" y="324" width="246" height="66" rx="10" fill="#202C33"/>
+      <rect x="836" y="334" width="226" height="46" rx="8" fill="#ffffff" fill-opacity="0.05"/>
+      <path d="M846 341 h18 l8 8 v24 a2 2 0 0 1 -2 2 h-24 a2 2 0 0 1 -2 -2 v-30 a2 2 0 0 1 2 -2 z" fill="#E5484D"/>
+      <path d="M864 341 v8 h8" fill="#FF8A8F"/>
+      <text x="858" y="367" font-size="8" font-weight="700" fill="#ffffff" text-anchor="middle">PDF</text>
+      <text x="884" y="355" font-size="14.5" font-weight="600" fill="#E9EDEF">release-notes.pdf</text>
+      <text x="884" y="373" font-size="12" fill="#8696A0">PDF · 84 KB</text>
+    </g>
+
+    <!-- typing 3 -->
+    <g class="msg typing t3">
+      <rect x="826" y="404" width="64" height="38" rx="10" fill="#202C33"/>
+      <circle class="dot" cx="845" cy="423" r="4" fill="#8696A0"/>
+      <circle class="dot d2" cx="858" cy="423" r="4" fill="#8696A0"/>
+      <circle class="dot d3" cx="871" cy="423" r="4" fill="#8696A0"/>
+    </g>
+
+    <!-- m5 in: approval -->
+    <g class="msg m5">
+      <rect x="826" y="404" width="270" height="70" rx="10" fill="#202C33" stroke="#25D366" stroke-opacity="0.35"/>
+      <text x="840" y="429" font-size="15.5" fill="#E9EDEF">Deploy to <tspan font-weight="700">staging</tspan> too?</text>
+      <text x="840" y="454" font-size="14" fill="#8696A0">Reply <tspan class="mono" fill="#5EEAD4">yes kqzmt</tspan> to approve</text>
+    </g>
+
+    <!-- m6 out -->
+    <g class="msg m6">
+      <rect x="1004" y="488" width="130" height="44" rx="10" fill="#005C4B"/>
+      <text x="1018" y="515" font-size="15.5" fill="#E9EDEF" class="mono">yes kqzmt</text>
+      <text x="1093" y="526" font-size="10" fill="#9DCBC1" text-anchor="end">9:43</text>
+      <path d="M1099 521 l3 3 l6 -7 M1104 521 l3 3 l6 -7" stroke="#53BDEB" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    </g>
+
+    <!-- input bar -->
+    <rect x="812" y="544" width="336" height="48" fill="#0B141A"/>
+    <rect x="822" y="550" width="262" height="36" rx="18" fill="#202C33"/>
+    <text x="842" y="573" font-size="14" fill="#8696A0">Message</text>
+    <circle cx="1112" cy="568" r="18" fill="#25D366"/>
+    <path d="M1105 561 l14 7 l-14 7 l3 -7 z" fill="#0B141A"/>
+  </g>
+</svg>

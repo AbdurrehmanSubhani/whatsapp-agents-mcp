@@ -1,67 +1,105 @@
-# WhatsApp MCP Server: connect any AI agent to WhatsApp
+<div align="center">
 
-[![npm version](https://img.shields.io/npm/v/whatsapp-agents-mcp.svg)](https://www.npmjs.com/package/whatsapp-agents-mcp)
+<img src="https://raw.githubusercontent.com/AbdurrehmanSubhani/whatsapp-agents-mcp/main/assets/hero.svg" alt="whatsapp-agents-mcp: connect any AI agent to WhatsApp. A phone shows an agent confirming a deploy, sending release notes and asking for approval." width="100%">
+
+# whatsapp-agents-mcp
+
+**Connect any AI agent to WhatsApp.** An open-source [MCP](https://modelcontextprotocol.io) server that
+lets your agents message you, send you files and ask for your approval on WhatsApp, and lets you reply
+from your phone.
+
+[![npm version](https://img.shields.io/npm/v/whatsapp-agents-mcp?color=25D366&label=npm)](https://www.npmjs.com/package/whatsapp-agents-mcp)
+[![npm downloads](https://img.shields.io/npm/dm/whatsapp-agents-mcp?color=25D366)](https://www.npmjs.com/package/whatsapp-agents-mcp)
 [![CI](https://github.com/AbdurrehmanSubhani/whatsapp-agents-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/AbdurrehmanSubhani/whatsapp-agents-mcp/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Node.js](https://img.shields.io/node/v/whatsapp-agents-mcp.svg)](https://nodejs.org)
-[![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.AbdurrehmanSubhani%2Fwhatsapp--agents--mcp-6E56CF)](https://registry.modelcontextprotocol.io/v0.1/servers?search=whatsapp-agents-mcp)
+[![MCP Registry](https://img.shields.io/badge/MCP_Registry-listed-7C5CFF)](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.AbdurrehmanSubhani/whatsapp-agents-mcp)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/AbdurrehmanSubhani/whatsapp-agents-mcp?style=social)](https://github.com/AbdurrehmanSubhani/whatsapp-agents-mcp/stargazers)
 
-**whatsapp-agents-mcp** is a [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server for the
-**WhatsApp Agent Platform**. It gives any MCP-compatible AI agent or app the ability to read and send
-WhatsApp messages, photos, voice notes and documents through your own WhatsApp agent. That includes
-desktop assistants, IDEs, coding agents, CLIs and your own agents built on an MCP SDK.
+[**Quick start**](#-quick-start) · [**Use cases**](#-what-you-can-do) · [**Setup by client**](#-setup-by-client) · [**Tools**](#-tools) · [**FAQ**](#-faq)
 
-Message your agent from your phone and have an AI answer, get notified when a long task finishes, or let
-an agent send you files, all over the standard MCP interface.
+</div>
 
 ```bash
-npx -y whatsapp-agents-mcp --help
+npx -y whatsapp-agents-mcp
 ```
 
-> Unofficial community project. Not affiliated with, endorsed by or sponsored by WhatsApp or Meta.
-> "WhatsApp" is a trademark of its owner.
+Works with any MCP client: desktop assistants, Cursor, VS Code, Windsurf, Cline, Gemini CLI, Codex,
+Claude Code, and agents you build yourself with an MCP SDK.
 
-## Features
+## Table of contents
 
-- **Two-way WhatsApp messaging for AI agents:** text, images, audio and voice notes, video, documents,
-  stickers, reactions, quoted replies, read receipts and typing indicators.
-- **Works with any MCP client:** standard tools with typed input and output schemas, served over **stdio**
-  and **Streamable HTTP**. Both transports serve clients on the current `2026-07-28` MCP spec and on the
-  older `initialize`-based protocol.
-- **Live push (optional):** inbound messages can be pushed straight into an open session in clients that
-  support MCP push channels, with optional tool-approval from your phone.
-- **Safe by default:** only approved senders reach the model, file access is limited to the folders you
-  choose, and the HTTP transport binds to localhost with DNS-rebinding protection and optional bearer auth.
-- **Follows the platform manual:** one poller per agent, persisted offsets, client-side rate limits, and
-  retries that never send a message twice.
-- **Production-grade:** TypeScript, the official MCP SDK v2, and 45 tests covering an in-memory fake of
-  the WhatsApp API, HTTP, and the real binary over stdio.
+- [Why](#-why)
+- [What you can do](#-what-you-can-do)
+- [Quick start](#-quick-start)
+- [Setup by client](#-setup-by-client)
+- [Live push: always-connected sessions](#-live-push-always-connected-sessions)
+- [Tools](#-tools)
+- [How it works](#-how-it-works)
+- [Configuration](#%EF%B8%8F-configuration)
+- [Security](#-security)
+- [FAQ](#-faq)
+- [Troubleshooting](#-troubleshooting)
+- [Contributing](#-contributing)
+- [License](#-license)
 
-## Quick start
+## ✨ Why
 
-You need **Node.js 22+** and a WhatsApp agent.
+Your agents already run long jobs, watch builds and write reports, but they can only reach you through
+a terminal or a chat tab. WhatsApp is the app you actually check. This server gives every MCP-compatible
+agent a real WhatsApp line, built on the official **WhatsApp Agent Platform** API: no web-scraping and no
+unofficial clients.
 
-1. **Create an agent and copy its API key.** In WhatsApp, open **Settings → Agents → Create an agent**,
-   then the agent's **Chat info → API key**.
-2. **Approve your WhatsApp account.** Only approved senders can reach the model:
-   ```bash
-   WHATSAPP_API_TOKEN=your-key npx -y whatsapp-agents-mcp pair
-   ```
-   Send the six-digit code it prints to your agent from WhatsApp. This saves your account to
-   `~/.whatsapp-agents-mcp/`.
-3. **Add the server to your MCP client** using one of the sections below, then ask your agent to
-   *"check my WhatsApp"* or *"send me the summary on WhatsApp"*.
+- 💬 **Two-way:** text, images, voice notes, video, documents, stickers, reactions, quoted replies, read
+  receipts and typing indicators.
+- 🔌 **Any client, every transport:** stdio and Streamable HTTP, each serving clients on the current
+  `2026-07-28` MCP spec and on older ones.
+- ⚡ **Live push:** inbound messages appear in an open agent session as they arrive, in clients that
+  support MCP channels.
+- ✅ **Approve from your phone:** reply `yes abcde` to let the agent run a command.
+- 🔒 **Safe by default:** sender allowlist, sandboxed file access, localhost-only HTTP with
+  DNS-rebinding protection and optional bearer auth.
+- 🧪 **Production-grade:** TypeScript, the official MCP SDK v2, and 45 tests including the real binary
+  over stdio.
 
-## Add it to your MCP client
+## 🚀 What you can do
 
-The server is a standard stdio MCP server started with `npx -y whatsapp-agents-mcp`. It needs one
-environment variable, `WHATSAPP_API_TOKEN`. Any client that can launch a stdio server, or connect to a
-Streamable HTTP endpoint, can use it.
+| You say to your agent | What happens on WhatsApp |
+|---|---|
+| *"Ping me on WhatsApp when the migration finishes."* | A message on your phone the moment it's done, with the result. |
+| *"Send me today's PR summary."* | A short digest, formatted for mobile. |
+| *"Export the report as PDF and send it to me."* | The file arrives as a WhatsApp document. |
+| *(you, from your phone)* "What failed in last night's run?" | The agent reads the logs and answers in the chat. |
+| *(you, from your phone)* 📷 a whiteboard photo: "turn this into tickets" | The agent downloads the image, reads it and gets to work. |
+| *Agent:* "Deploy to staging? Reply `yes kqzmt`" | You approve or deny risky actions with a reply. |
 
-### JSON `mcpServers` config
+## ⚡ Quick start
 
-Most MCP clients read this shape, including desktop assistants, Cursor, Windsurf, Cline and Gemini CLI.
-Put it in the client's MCP config file:
+You need **Node.js 22+** and a WhatsApp agent. It takes about two minutes.
+
+**1. Create an agent and copy its API key.** In WhatsApp, open **Settings → Agents → Create an agent**,
+then the agent's **Chat info → API key**.
+
+**2. Approve your WhatsApp account**, so only you can reach the model:
+
+```bash
+WHATSAPP_API_TOKEN=your-key npx -y whatsapp-agents-mcp pair
+```
+
+Send the six-digit code it prints to your agent from WhatsApp.
+
+**3. Add the server to your MCP client** using one of the snippets below, then ask your agent to
+*"send me a WhatsApp message saying hi 👋"*.
+
+## 🧩 Setup by client
+
+The server is a standard stdio MCP server, started with `npx -y whatsapp-agents-mcp`. It needs one
+environment variable, `WHATSAPP_API_TOKEN`.
+
+<details open>
+<summary><b>JSON <code>mcpServers</code> config: desktop assistants, Cursor, Windsurf, Cline, Gemini CLI</b></summary>
+
+Put this in your client's MCP config file. For example, Cursor reads `~/.cursor/mcp.json`, and Gemini
+CLI reads `~/.gemini/settings.json`.
 
 ```json
 {
@@ -75,9 +113,12 @@ Put it in the client's MCP config file:
 }
 ```
 
-### VS Code
+</details>
 
-Add this to `.vscode/mcp.json`. VS Code prompts for the key and never stores it in the file:
+<details>
+<summary><b>VS Code (agent mode)</b></summary>
+
+Add this to `.vscode/mcp.json`. VS Code prompts for the key and keeps it out of the file:
 
 ```json
 {
@@ -93,7 +134,10 @@ Add this to `.vscode/mcp.json`. VS Code prompts for the key and never stores it 
 }
 ```
 
-### TOML config (Codex CLI and similar)
+</details>
+
+<details>
+<summary><b>TOML config: Codex CLI and similar</b></summary>
 
 ```toml
 [mcp_servers.whatsapp]
@@ -102,15 +146,19 @@ args = ["-y", "whatsapp-agents-mcp"]
 env = { WHATSAPP_API_TOKEN = "your-key" }
 ```
 
-### Command-line clients
+</details>
 
-Clients with an `mcp add` command take the same pieces. For example:
+<details>
+<summary><b>Command-line clients with <code>mcp add</code></b></summary>
 
 ```bash
 claude mcp add -s user whatsapp -e WHATSAPP_API_TOKEN=your-key -- npx -y whatsapp-agents-mcp
 ```
 
-### Your own agent (MCP SDK)
+</details>
+
+<details>
+<summary><b>Your own agent (MCP TypeScript SDK)</b></summary>
 
 ```ts
 import { Client } from '@modelcontextprotocol/client';
@@ -122,22 +170,26 @@ await client.connect(new StdioClientTransport({
   args: ['-y', 'whatsapp-agents-mcp'],
   env: { WHATSAPP_API_TOKEN: process.env.WHATSAPP_API_TOKEN! },
 }));
+
+// Wait up to 25s for the next message, then answer it.
 const { structuredContent } = await client.callTool({ name: 'whatsapp_get_updates', arguments: { wait_seconds: 25 } });
+await client.callTool({ name: 'whatsapp_send_text', arguments: { text: 'Got it 👍' } });
 ```
 
-### Any client over Streamable HTTP
+</details>
 
-Run one shared server that every client or agent connects to:
+<details>
+<summary><b>Any client over Streamable HTTP (shared or hosted)</b></summary>
+
+Run one server that every client or agent connects to:
 
 ```bash
 WHATSAPP_API_TOKEN=your-key npx -y whatsapp-agents-mcp http     # → http://127.0.0.1:3000/mcp
 ```
 
-Point your client at `http://127.0.0.1:3000/mcp`. HTTP mode is stateless and scales without session
-affinity. `GET /healthz` reports liveness.
-
-To expose the server beyond localhost, for example to a hosted agent, you must set all three of the
-following. Without them it refuses to start on a non-loopback interface:
+HTTP mode is stateless and scales without session affinity, and `GET /healthz` reports liveness. To
+expose it beyond localhost you must set all three of the following. Without them it refuses to start on
+a non-loopback interface:
 
 ```bash
 MCP_HTTP_HOST=0.0.0.0 \
@@ -147,17 +199,19 @@ npx -y whatsapp-agents-mcp http
 ```
 
 Clients then send `Authorization: Bearer <token>`. For an internet-facing deployment, put it behind
-HTTPS (a reverse proxy or tunnel).
+HTTPS.
 
-## Live push: always-connected sessions
+</details>
 
-With plain MCP tools, the agent checks for new messages by calling `whatsapp_get_updates`. Its
-`wait_seconds` parameter long-polls, so an agent loop can wait for the next message cheaply.
+## 📲 Live push: always-connected sessions
 
-Some clients also accept **server-pushed messages**. Run the server with `--channel` and it pushes each
-inbound WhatsApp message into the open session as it arrives, so you can talk to your agent from your
-phone. Today this is implemented for [Claude Code channels](https://code.claude.com/docs/en/channels),
-a research preview:
+With plain tools, the agent checks for messages by calling `whatsapp_get_updates`. Its `wait_seconds`
+parameter long-polls, so an agent loop can wait for the next message cheaply.
+
+Some clients also accept **server-pushed messages**. Start the server with `--channel` and each message
+you send from your phone lands in the open session as it arrives, so you can drive your agent from
+anywhere. Today this is implemented for
+[Claude Code channels](https://code.claude.com/docs/en/channels), a research preview:
 
 ```bash
 mkdir -p ~/whatsapp-channel && cd ~/whatsapp-channel
@@ -165,13 +219,10 @@ claude mcp add -s local whatsapp -e WHATSAPP_API_TOKEN=your-key -- npx -y whatsa
 claude --dangerously-load-development-channels server:whatsapp
 ```
 
-- Use a dedicated folder and run only **one** push session per agent (see
-  [Troubleshooting](#troubleshooting)).
-- To approve tool use from WhatsApp (`yes abcde` / `no abcde`), add `-e WHATSAPP_PERMISSION_RELAY=1`.
-- Push mode speaks the 2025 handshake, which is what that client requires for channels. Clients that
-  probe for newer protocol versions fall back automatically.
+- Use a dedicated folder and run only **one** push session per agent.
+- Add `-e WHATSAPP_PERMISSION_RELAY=1` to approve the agent's tool use from WhatsApp.
 
-## Tools
+## 🛠 Tools
 
 | Tool | What it does | Hints |
 |---|---|---|
@@ -186,7 +237,26 @@ Every tool has typed input and output schemas and returns `structuredContent`. F
 `isError` results that say what to do, for example *"an agent can only message its creator"* or
 *"rate limited, wait and retry"*.
 
-## Configuration
+## 🧠 How it works
+
+```mermaid
+flowchart LR
+  you["📱 You on WhatsApp"] <-->|messages · files · approvals| wa["WhatsApp Agent Platform<br/>API v1"]
+  wa <-->|long-poll + send| mcp["whatsapp-agents-mcp"]
+  mcp <-->|"MCP: stdio · Streamable HTTP · push"| agents["🤖 Any MCP client or agent"]
+```
+
+- **One poller per agent.** The platform lets only one long poll run per agent, and a newer one replaces
+  the older with a 409. So a single in-process feed owns `GET /updates`, and every tool, push session and
+  HTTP request reads from it.
+- **No lost or duplicated messages.** Offsets are persisted, an empty poll (204) re-polls the same
+  offset, message ids are de-duplicated, and the first run filters old backlog by time.
+- **Rate limits.** Client-side rolling 60-second windows: 12/min for sends, statuses and each media method;
+  15/min for polls. A 429 triggers backoff with jitter.
+- **Retries that never double-send.** A send is retried only on 429, or on 503 with code `131016`
+  (definitely not sent). When delivery is unknown, the tool says so instead of resending.
+
+## ⚙️ Configuration
 
 | Variable | Default | Purpose |
 |---|---|---|
@@ -203,8 +273,6 @@ Every tool has typed input and output schemas and returns `structuredContent`. F
 | `MCP_HTTP_BEARER_TOKEN` | none | Require this bearer token (at least 16 characters). |
 | `MCP_HTTP_ALLOWED_HOSTS` / `MCP_HTTP_ALLOWED_ORIGINS` | none | Extra accepted `Host` names and `Origin` hostnames. |
 
-### CLI
-
 ```text
 whatsapp-agents-mcp [stdio] [--channel]       Serve MCP over stdio (default); --channel enables live push
 whatsapp-agents-mcp http [--host H] [--port P]
@@ -212,7 +280,7 @@ whatsapp-agents-mcp pair                      Approve the WhatsApp account that 
 whatsapp-agents-mcp --help | --version
 ```
 
-## Security
+## 🔒 Security
 
 - **Sender gating.** Messages from senders you haven't approved are withheld and never reach the model.
   An open chat line into an AI agent is a prompt-injection vector, and with permission relay on,
@@ -226,49 +294,73 @@ whatsapp-agents-mcp --help | --version
 
 To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
-## How it works
+## ❓ FAQ
 
-- **One poller per agent.** The platform lets only one long poll run per agent, and a newer one replaces
-  the older with a 409. So a single in-process `UpdateFeed` owns `GET /updates`, and every tool, push
-  session and HTTP request reads from it.
-- **No lost or duplicated messages.** The first run starts at `offset=0` and filters by time, rather than
-  repeating offset-less polls, which the manual warns can miss messages. `next_offset` is persisted, a 204
-  re-polls the same offset, and message ids are de-duplicated.
-- **Rate limits.** Client-side rolling 60-second windows: 12/min for sends, statuses and each media method;
-  15/min for polls. A 429 triggers backoff with jitter.
-- **Retries that never double-send.** A send is retried only on 429, or on 503 with code `131016`
-  (definitely not sent). After a 500, a reset or a timeout, delivery is unknown, so the tool reports that
-  instead of resending. Sends are serialized, because concurrent sends to one recipient can arrive out of
-  order.
+<details>
+<summary><b>Is this an official WhatsApp or Meta project?</b></summary>
 
-## Troubleshooting
+No. It's an independent open-source project built on the public WhatsApp Agent Platform API. It is not
+affiliated with, endorsed by or sponsored by WhatsApp or Meta.
+</details>
 
-- **No messages arrive.** Look for `withheld message from unapproved sender` on stderr, then run `pair` or
-  set `WHATSAPP_ALLOWED_SENDERS`.
+<details>
+<summary><b>Will this get my WhatsApp account banned?</b></summary>
+
+It uses the official Agent Platform API with your agent's own API key. It doesn't automate WhatsApp Web
+or use unofficial clients.
+</details>
+
+<details>
+<summary><b>Can strangers message my agent and control my AI?</b></summary>
+
+No. Only accounts you approve with `pair`, or list in `WHATSAPP_ALLOWED_SENDERS`, reach the model.
+Everything else is withheld and logged. The platform also only lets an agent message its creator.
+</details>
+
+<details>
+<summary><b>Which AI models and apps does it work with?</b></summary>
+
+Any app that speaks MCP. MCP is an open standard, so the model behind the client doesn't matter.
+</details>
+
+<details>
+<summary><b>Can I run it on a server for a hosted agent?</b></summary>
+
+Yes. Use `http` mode with a bearer token and an allowed-hosts list (see the Streamable HTTP section
+above), and put it behind HTTPS.
+</details>
+
+## 🩺 Troubleshooting
+
+- **No messages arrive.** Look for `withheld message from unapproved sender` on stderr, then run `pair`
+  or set `WHATSAPP_ALLOWED_SENDERS`.
 - **Messages go missing, or you see `409` / "another process is polling".** Two processes are polling the
   same agent, for example a push-mode server registered globally, so every session starts a copy. Run
-  push mode in one place only, or run a single shared HTTP server for all clients.
+  push mode in one place only, or run a single shared HTTP server.
 - **`400` with error code `100` on every call.** The API key was rotated or revoked; regenerate it in
   WhatsApp.
-- **Push mode never shows messages.** Check that your client has push channels enabled for this server
-  (for Claude Code: `--dangerously-load-development-channels server:<name>`, where `<name>` matches your
-  config). Then try `MCP_PROTOCOL_NEGOTIATION=legacy`.
+- **Push mode never shows messages.** Check that your client has channels enabled for this server, then
+  try `MCP_PROTOCOL_NEGOTIATION=legacy`.
 
-## Development
+## 🤝 Contributing
+
+Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ```bash
 git clone https://github.com/AbdurrehmanSubhani/whatsapp-agents-mcp.git
-cd whatsapp-agents-mcp
-npm install          # also builds dist/
-npm run typecheck
-npm test             # unit, in-memory MCP, HTTP and stdio-binary tests
-npm run inspect      # open the MCP Inspector against the built server
+cd whatsapp-agents-mcp && npm install && npm test
 ```
 
-The tests run against [`test/helpers/fakeWhatsApp.ts`](test/helpers/fakeWhatsApp.ts), an in-memory
-implementation of the WhatsApp Agent Platform API: offsets, 204s, error codes and the media URL flow.
-Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+Tests run against [`test/helpers/fakeWhatsApp.ts`](test/helpers/fakeWhatsApp.ts), an in-memory fake of
+the WhatsApp Agent Platform API, so you never need a real key to contribute.
 
-## License
+**If this saves you time, please ⭐ star the repo.** It helps other people find it.
+
+[![Star History Chart](https://api.star-history.com/svg?repos=AbdurrehmanSubhani/whatsapp-agents-mcp&type=Date)](https://star-history.com/#AbdurrehmanSubhani/whatsapp-agents-mcp&Date)
+
+## 📄 License
 
 [MIT](LICENSE) © Abdurrehman Subhani
+
+<sub>WhatsApp is a trademark of its owner. This project is independent and not affiliated with, endorsed
+by or sponsored by WhatsApp or Meta.</sub>
