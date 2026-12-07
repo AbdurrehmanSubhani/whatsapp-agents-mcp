@@ -38,6 +38,7 @@ function sandboxEnv(extra: Record<string, string> = {}): NodeJS.ProcessEnv {
     PATH: bin,
     WHATSAPP_API_BASE_URL: api.url,
     NO_COLOR: '1',
+    WHATSAPP_DISABLE_KEYCHAIN: '1', // never touch the real keychain from tests
     ...extra,
   };
 }

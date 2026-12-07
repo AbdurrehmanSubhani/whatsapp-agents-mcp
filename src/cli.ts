@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
 import { createDeps } from './app.js';
-import { ConfigError, loadConfig } from './config.js';
+import { ConfigError, loadConfig, resolveStateDir } from './config.js';
+import { deleteStoredToken, systemKeychain } from './credentials.js';
 import { createLogger } from './logger.js';
 import { newPairingCode, waitForPairing } from './pairing.js';
 import { runSetup } from './setup/wizard.js';
@@ -21,11 +22,14 @@ Usage:
   ${SERVER_NAME} http [--host H] [--port P]
                                         Serve MCP over Streamable HTTP
   ${SERVER_NAME} pair                   Approve the WhatsApp account that may reach the model
+  ${SERVER_NAME} logout                 Remove the saved API key (keychain and file)
 
 Setup options (for scripts and CI):
   --client <id>  Agent to configure; repeatable (e.g. claude-code, codex, opencode, cursor, vscode)
   --yes          Don't prompt; take the key from WHATSAPP_API_TOKEN or the saved key
   --skip-pair    Don't pair a phone
+  --insecure-storage
+                 Save the key in a 0600 file instead of the OS keychain
 
 Server options:
   --channel      Live push: send inbound messages into the session (MCP clients with channel support)
@@ -35,7 +39,7 @@ Server options:
 
 Docs: ${REPO}`;
 
-const COMMANDS = ['setup', 'stdio', 'http', 'pair'];
+const COMMANDS = ['setup', 'stdio', 'http', 'pair', 'logout'];
 
 async function main(argv: string[]): Promise<number | void> {
   const { values, positionals } = parseArgs({
@@ -48,6 +52,7 @@ async function main(argv: string[]): Promise<number | void> {
       client: { type: 'string', multiple: true },
       yes: { type: 'boolean', default: false },
       'skip-pair': { type: 'boolean', default: false },
+      'insecure-storage': { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
       version: { type: 'boolean', short: 'v', default: false },
     },
@@ -62,8 +67,21 @@ async function main(argv: string[]): Promise<number | void> {
     throw new ConfigError(`Unknown command "${positionals.join(' ')}". Run with --help.`);
   }
   if (values.channel && command !== 'stdio') throw new ConfigError('--channel is only supported with the stdio transport.');
-  if (command !== 'setup' && (values.client?.length || values.yes || values['skip-pair'])) {
-    throw new ConfigError('--client, --yes and --skip-pair only apply to `setup`.');
+  if (command !== 'setup' && (values.client?.length || values.yes || values['skip-pair'] || values['insecure-storage'])) {
+    throw new ConfigError('--client, --yes, --skip-pair and --insecure-storage only apply to `setup`.');
+  }
+
+  if (command === 'logout') {
+    const stateDir = resolveStateDir();
+    const keychain = systemKeychain();
+    const removed = deleteStoredToken(stateDir, keychain);
+    const parts = [
+      removed.keychain ? `removed from your ${keychain?.label}` : undefined,
+      removed.file ? 'removed the credentials file' : undefined,
+    ].filter(Boolean);
+    process.stdout.write(parts.length ? `API key ${parts.join(' and ')}.\n` : 'No saved API key found.\n');
+    if (process.env.WHATSAPP_API_TOKEN) process.stdout.write('Note: WHATSAPP_API_TOKEN is still set in your environment.\n');
+    return;
   }
 
   if (command === 'setup') {
@@ -71,6 +89,7 @@ async function main(argv: string[]): Promise<number | void> {
       interactive: tty && !values.yes,
       ...(values.client?.length ? { clients: values.client } : {}),
       skipPair: values['skip-pair'],
+      insecureStorage: values['insecure-storage'],
     });
   }
 
@@ -82,6 +101,7 @@ async function main(argv: string[]): Promise<number | void> {
     throw e;
   }
   const logger = createLogger(config.logLevel);
+  logger.debug('api key loaded', { source: config.tokenSource });
 
   if (command === 'pair') return pair(config, logger);
 

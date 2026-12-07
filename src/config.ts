@@ -1,7 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import { z } from 'zod';
-import { readSavedToken } from './credentials.js';
+import { resolveToken, systemKeychain, type KeySource, type Keychain, type ResolvedToken } from './credentials.js';
 
 /** Comma-separated list → trimmed, non-empty strings. */
 const csv = z
@@ -57,6 +57,8 @@ export type Env = z.infer<typeof EnvSchema>;
 
 export interface Config {
   token: string;
+  /** Where the key came from (env, env-file, keychain or file); never logged with the key. */
+  tokenSource: KeySource;
   baseUrl: string;
   allowedSenders: string[];
   allowAllSenders: boolean;
@@ -83,7 +85,12 @@ export class ConfigError extends Error {
 
 const PARTICIPANT = /^user:\d+$/;
 
-export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd = process.cwd()): Config {
+export interface LoadConfigOptions {
+  /** Keychain to read the saved key from; `null` disables it (tests). Defaults to the OS keychain. */
+  keychain?: Keychain | null;
+}
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd = process.cwd(), opts: LoadConfigOptions = {}): Config {
   const parsed = EnvSchema.safeParse(env);
   if (!parsed.success) {
     const lines = parsed.error.issues.map((i) => `  ${i.path.join('.') || '(env)'}: ${i.message}`);
@@ -97,8 +104,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd = process.c
   if (bad.length) throw new ConfigError(`WHATSAPP_ALLOWED_SENDERS entries must look like user:<digits>; got ${bad.join(', ')}`);
 
   const stateDir = resolveStateDir(env);
-  const token = e.WHATSAPP_API_TOKEN ?? readSavedToken(stateDir);
-  if (!token) throw new ConfigError(TOKEN_REQUIRED);
+  let resolved: ResolvedToken | undefined;
+  try {
+    const keychain = opts.keychain === undefined ? systemKeychain(env) : (opts.keychain ?? undefined);
+    resolved = resolveToken(env, stateDir, keychain);
+  } catch (err) {
+    throw new ConfigError((err as Error).message);
+  }
+  if (!resolved) throw new ConfigError(TOKEN_REQUIRED);
+  const { token, source: tokenSource } = resolved;
 
   // Some clients (e.g. desktop apps) start servers with cwd "/": never default to the whole disk.
   const defaultRoot = path.resolve(cwd) === path.parse(path.resolve(cwd)).root ? path.join(stateDir, 'files') : cwd;
@@ -108,6 +122,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd = process.c
 
   return {
     token,
+    tokenSource,
     baseUrl: e.WHATSAPP_API_BASE_URL.replace(/\/+$/, ''),
     allowedSenders,
     allowAllSenders,

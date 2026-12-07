@@ -11,9 +11,13 @@ All notable changes to this project are documented here. The format follows
 - `setup` command, and the default when run in a terminal: paste and verify your API key, pair your phone,
   then pick agents to register the server in. Supports 25 clients through [add-mcp](https://github.com/neon-solutions/add-mcp);
   Claude Code and Codex use their own `mcp add` commands when installed. Scriptable with
-  `--client <id>`, `--yes` and `--skip-pair`.
-- The API key is saved once in `~/.whatsapp-agents-mcp/credentials.json` (mode 600), so agent configs
-  carry no secrets. `WHATSAPP_API_TOKEN` still overrides it.
+  `--client <id>`, `--yes`, `--skip-pair` and `--insecure-storage`.
+- The API key is stored in the OS keychain (macOS Keychain, Windows Credential Manager, Linux Secret
+  Service) via [@napi-rs/keyring](https://github.com/Brooooooklyn/keyring-node). Where no keychain
+  exists, it falls back to `~/.whatsapp-agents-mcp/credentials.json` (mode 600), so agent configs carry
+  no secrets. Lookup order: `WHATSAPP_API_TOKEN`, then `WHATSAPP_API_TOKEN_FILE`, then the keychain, then
+  the file. `WHATSAPP_DISABLE_KEYCHAIN=1` turns the keychain off.
+- `logout` command to remove the saved key.
 
 ### Changed
 

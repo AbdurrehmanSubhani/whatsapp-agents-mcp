@@ -91,8 +91,8 @@ npx -y whatsapp-agents-mcp
 
 It walks you through three steps:
 
-- Paste the API key. It's checked with WhatsApp and saved once, readable only by you; agent configs
-  never contain it.
+- Paste the API key. It's checked with WhatsApp and saved in your OS keychain (macOS Keychain, Windows
+  Credential Manager or the Linux Secret Service). Agent configs never contain it.
 - Pair your phone by sending a six-digit code to your agent. Only paired accounts can reach your agents.
 - Pick your agents from a list, with the ones installed on your machine already ticked. Where an agent
   has an official command, setup uses it (`claude mcp add`, `codex mcp add`). Every other agent's config
@@ -291,10 +291,12 @@ flowchart LR
 | Variable | Default | Purpose |
 |---|---|---|
 | `WHATSAPP_API_TOKEN` | key saved by `setup` | Your agent's API key. Overrides the saved key when set. |
+| `WHATSAPP_API_TOKEN_FILE` | none | Path to a file containing the key, for Docker or CI secrets. Used when `WHATSAPP_API_TOKEN` is unset. |
+| `WHATSAPP_DISABLE_KEYCHAIN` | `0` | Set to `1` to never read or write the OS keychain. |
 | `WHATSAPP_ALLOWED_SENDERS` | none | Comma-separated `user:<id>` values, or `*` for anyone. Merged with accounts approved by `pair`. |
 | `WHATSAPP_START_FROM` | `new` | `new` ignores messages received before the first run; `all` replays the platform's 30-day backlog. |
 | `WHATSAPP_FILE_ROOTS` | current directory (`<state dir>/files` if that's `/`) | Comma-separated folders that `send_media` may read from. Downloads go to `<first folder>/whatsapp-media`. |
-| `WHATSAPP_STATE_DIR` | `~/.whatsapp-agents-mcp` | The saved API key (`credentials.json`), plus offsets, approved senders and contact names. Files are mode 600. |
+| `WHATSAPP_STATE_DIR` | `~/.whatsapp-agents-mcp` | Offsets, approved senders and contact names, plus `credentials.json` when no keychain is available. Files are mode 600. |
 | `WHATSAPP_BACKGROUND_POLL` | on for HTTP and push mode, off for plain stdio | Poll continuously instead of only when `whatsapp_get_updates` is called. |
 | `WHATSAPP_PERMISSION_RELAY` | `0` | Relay tool-approval prompts to WhatsApp (push mode). |
 | `WHATSAPP_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. JSON lines on stderr; stdout is reserved for MCP. |
@@ -305,10 +307,11 @@ flowchart LR
 
 ```text
 whatsapp-agents-mcp                           In a terminal: setup. Launched by an MCP client: stdio server.
-whatsapp-agents-mcp setup [--client <id>]... [--yes] [--skip-pair]
+whatsapp-agents-mcp setup [--client <id>]... [--yes] [--skip-pair] [--insecure-storage]
 whatsapp-agents-mcp stdio [--channel]         Serve MCP over stdio; --channel enables live push
 whatsapp-agents-mcp http [--host H] [--port P]
 whatsapp-agents-mcp pair                      Approve the WhatsApp account that may reach the model
+whatsapp-agents-mcp logout                    Remove the saved API key (keychain and file)
 whatsapp-agents-mcp --help | --version
 ```
 
@@ -319,8 +322,13 @@ whatsapp-agents-mcp --help | --version
   whoever can reply can approve tool use.
 - **File sandbox.** `whatsapp_send_media` only reads inside `WHATSAPP_FILE_ROOTS`. Paths are resolved
   through symlinks, so `..` and links can't escape.
-- **Token handling.** `setup` saves the API key once, in `~/.whatsapp-agents-mcp/credentials.json`
-  (mode 600), so agent configs never contain it. The key is only sent to the platform's own hosts and is
+- **Token handling.** The key is looked up in this order: `WHATSAPP_API_TOKEN`, then
+  `WHATSAPP_API_TOKEN_FILE`, then the OS keychain, then `~/.whatsapp-agents-mcp/credentials.json`
+  (mode 600). That file is used only where no keychain exists, such as headless Linux, WSL or CI.
+  `setup` stores the key in the keychain, as
+  [MCP's local-server security guide](https://modelcontextprotocol.io/docs/tutorials/security/local-server-security)
+  recommends, so agent configs never contain it. On Linux it requires the Secret Service and never uses
+  the non-persistent kernel keyring. The key is only sent to the platform's own hosts and is
   never logged.
 - **HTTP.** The server binds to loopback by default and validates `Host` and `Origin`. On any other
   interface it requires both a bearer token (compared in constant time) and an allowlist of host names.
@@ -359,11 +367,16 @@ Any app that speaks MCP. MCP is an open standard, so the model behind the client
 <details>
 <summary><b>Where is my API key stored? How do I change or remove it?</b></summary>
 
-`setup` stores it in `~/.whatsapp-agents-mcp/credentials.json`, readable only by your user, and
-registers agents without the key. To change it, re-run `npx -y whatsapp-agents-mcp setup`. To remove
-everything, delete `~/.whatsapp-agents-mcp` and remove the `whatsapp` entry from your agents (for
-example `claude mcp remove whatsapp -s user`, `codex mcp remove whatsapp`, or
-`npx add-mcp remove whatsapp -g` for the rest).
+`setup` stores it in your OS keychain under the service `whatsapp-agents-mcp`, and registers agents
+without the key. Where no keychain is available, it uses `~/.whatsapp-agents-mcp/credentials.json`,
+readable only by your user. You can force that file with `setup --insecure-storage`, like
+`gh auth login`.
+
+To change the key, re-run `npx -y whatsapp-agents-mcp setup`. To remove it, run
+`npx -y whatsapp-agents-mcp logout`. To remove everything, also delete `~/.whatsapp-agents-mcp` and the
+`whatsapp` entry from your agents: for example `claude mcp remove whatsapp -s user`,
+`codex mcp remove whatsapp`, or `npx add-mcp remove whatsapp -g` for the rest.
+
 </details>
 
 <details>

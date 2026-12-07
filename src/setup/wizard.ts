@@ -2,7 +2,7 @@ import os from 'node:os';
 import * as p from '@clack/prompts';
 import { createDeps } from '../app.js';
 import { loadConfig, resolveStateDir } from '../config.js';
-import { readSavedToken, saveToken } from '../credentials.js';
+import { resolveToken, storeToken, systemKeychain } from '../credentials.js';
 import { silentLogger } from '../logger.js';
 import { newPairingCode, pairedSenders, waitForPairing } from '../pairing.js';
 import { SERVER_NAME } from '../version.js';
@@ -20,6 +20,8 @@ export interface SetupOptions {
   env?: NodeJS.ProcessEnv;
   /** Use the clients' own CLIs when installed (disabled in tests). */
   preferNativeCli?: boolean;
+  /** Store the key in a 0600 file instead of the OS keychain (like `gh auth login --insecure-storage`). */
+  insecureStorage?: boolean;
 }
 
 const KEY_HELP = 'WhatsApp > Settings > Agents > your agent > Chat info > API key';
@@ -86,9 +88,18 @@ async function setup(o: SetupOptions): Promise<number> {
   p.intro(`${SERVER_NAME} setup`);
 
   // ---- 1. API key -------------------------------------------------------
-  let token = env.WHATSAPP_API_TOKEN?.trim() || readSavedToken(stateDir);
-  if (o.interactive && token) {
-    const keep = answer(await p.confirm({ message: `Use the API key you saved before (ends in ${token.slice(-4)})?`, initialValue: true }));
+  const keychain = o.insecureStorage ? undefined : systemKeychain(env);
+  let existing: ReturnType<typeof resolveToken>;
+  try {
+    existing = resolveToken(env, stateDir, systemKeychain(env));
+  } catch (e) {
+    p.log.error((e as Error).message);
+    return 2;
+  }
+  let token = existing?.token;
+  if (o.interactive && existing) {
+    const from = existing.source === 'file' ? tilde(existing.where) : existing.where;
+    const keep = answer(await p.confirm({ message: `Use the API key from ${from} (ends in ${existing.token.slice(-4)})?`, initialValue: true }));
     if (!keep) token = undefined;
   }
   for (;;) {
@@ -122,11 +133,15 @@ async function setup(o: SetupOptions): Promise<number> {
     token = undefined;
   }
   if (!token) return 1; // unreachable: the loop only exits with a verified key
-  const savedTo = saveToken(stateDir, token);
-  p.log.success(`Saved the key to ${tilde(savedTo)} (readable only by you). Agent configs won't contain it.`);
+  const stored = storeToken(stateDir, token, keychain, o.insecureStorage ? '--insecure-storage' : 'no system keychain available');
+  if (stored.location === 'keychain') {
+    p.log.success(`Saved the key in your ${stored.where}. Agent configs won't contain it.`);
+  } else {
+    p.log.success(`Saved the key to ${tilde(stored.where)} (readable only by you; ${stored.fallbackReason}). Agent configs won't contain it.`);
+  }
 
   // ---- 2. Pair the phone ---------------------------------------------------
-  const config = loadConfig({ ...env, WHATSAPP_API_TOKEN: token });
+  const config = loadConfig({ ...env, WHATSAPP_API_TOKEN: token }, process.cwd(), { keychain: null });
   const deps = await createDeps(config, silentLogger, { allowAllSenders: true });
   const already = pairedSenders(deps);
   let pair = false;

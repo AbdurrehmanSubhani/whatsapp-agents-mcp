@@ -40,6 +40,7 @@ const env = (extra: Record<string, string> = {}) => ({
   WHATSAPP_FILE_ROOTS: dir,
   WHATSAPP_ALLOWED_SENDERS: fake.creator,
   WHATSAPP_LOG_LEVEL: 'error',
+  WHATSAPP_DISABLE_KEYCHAIN: '1',
   ...extra,
 });
 
@@ -89,7 +90,7 @@ suite('stdio binary', () => {
   });
 
   it('exits 2 with a clear message when the token is missing', () => {
-    const r = spawnSync(process.execPath, [CLI], { encoding: 'utf8', env: { PATH: process.env.PATH ?? '', WHATSAPP_STATE_DIR: dir } });
+    const r = spawnSync(process.execPath, [CLI], { encoding: 'utf8', env: { PATH: process.env.PATH ?? '', WHATSAPP_STATE_DIR: dir, WHATSAPP_DISABLE_KEYCHAIN: '1' } });
     expect(r.status).toBe(2);
     expect(r.stderr).toMatch(/WHATSAPP_API_TOKEN is required/);
     expect(r.stdout).toBe(''); // stdout is reserved for JSON-RPC
