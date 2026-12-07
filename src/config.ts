@@ -1,6 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import { z } from 'zod';
+import { readSavedToken } from './credentials.js';
 
 /** Comma-separated list → trimmed, non-empty strings. */
 const csv = z
@@ -18,10 +19,16 @@ const bool = z
   .default('')
   .transform((v) => (v === '' ? undefined : ['1', 'true', 'yes', 'on'].includes(v)));
 
-const TOKEN_REQUIRED = 'WHATSAPP_API_TOKEN is required (WhatsApp > Settings > Agents > your agent > Chat info > API key)';
+const TOKEN_REQUIRED =
+  'WHATSAPP_API_TOKEN is required. Run `npx -y whatsapp-agents-mcp setup` to save your agent API key, or set WHATSAPP_API_TOKEN (WhatsApp > Settings > Agents > your agent > Chat info > API key).';
 
 const EnvSchema = z.object({
-  WHATSAPP_API_TOKEN: z.string({ error: TOKEN_REQUIRED }).trim().min(1, TOKEN_REQUIRED),
+  /** Optional here: falls back to the key saved by `setup`. */
+  WHATSAPP_API_TOKEN: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => v || undefined),
   WHATSAPP_API_BASE_URL: z.url({ protocol: /^https?$/ }).default('https://api.whatsapp.com/agent/v1'),
   /** `user:<id>` identifiers allowed to reach the model, or `*` for anyone. Merged with senders saved by `pair`. */
   WHATSAPP_ALLOWED_SENDERS: csv,
@@ -89,11 +96,18 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd = process.c
   const bad = allowedSenders.filter((s) => !PARTICIPANT.test(s));
   if (bad.length) throw new ConfigError(`WHATSAPP_ALLOWED_SENDERS entries must look like user:<digits>; got ${bad.join(', ')}`);
 
-  const fileRoots = (e.WHATSAPP_FILE_ROOTS.length ? e.WHATSAPP_FILE_ROOTS : [cwd]).map((p) => path.resolve(cwd, expandHome(p)));
-  const stateDir = path.resolve(expandHome(e.WHATSAPP_STATE_DIR));
+  const stateDir = resolveStateDir(env);
+  const token = e.WHATSAPP_API_TOKEN ?? readSavedToken(stateDir);
+  if (!token) throw new ConfigError(TOKEN_REQUIRED);
+
+  // Some clients (e.g. desktop apps) start servers with cwd "/": never default to the whole disk.
+  const defaultRoot = path.resolve(cwd) === path.parse(path.resolve(cwd)).root ? path.join(stateDir, 'files') : cwd;
+  const fileRoots = (e.WHATSAPP_FILE_ROOTS.length ? e.WHATSAPP_FILE_ROOTS : [defaultRoot]).map((p) =>
+    path.resolve(cwd, expandHome(p)),
+  );
 
   return {
-    token: e.WHATSAPP_API_TOKEN,
+    token,
     baseUrl: e.WHATSAPP_API_BASE_URL.replace(/\/+$/, ''),
     allowedSenders,
     allowAllSenders,
@@ -113,6 +127,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd = process.c
       allowedOrigins: e.MCP_HTTP_ALLOWED_ORIGINS,
     },
   };
+}
+
+/** Where state and the saved API key live (WHATSAPP_STATE_DIR, default ~/.whatsapp-agents-mcp). */
+export function resolveStateDir(env: NodeJS.ProcessEnv = process.env): string {
+  return path.resolve(expandHome(env.WHATSAPP_STATE_DIR?.trim() || path.join(os.homedir(), '.whatsapp-agents-mcp')));
 }
 
 function expandHome(p: string): string {

@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-import { randomInt } from 'node:crypto';
 import { parseArgs } from 'node:util';
 import { createDeps } from './app.js';
 import { ConfigError, loadConfig } from './config.js';
 import { createLogger } from './logger.js';
+import { newPairingCode, waitForPairing } from './pairing.js';
+import { runSetup } from './setup/wizard.js';
 import { startHttp } from './transports/http.js';
 import { startStdio } from './transports/stdio.js';
 import { SERVER_NAME, SERVER_VERSION } from './version.js';
@@ -12,23 +13,31 @@ const REPO = 'https://github.com/AbdurrehmanSubhani/whatsapp-agents-mcp';
 
 const HELP = `${SERVER_NAME} ${SERVER_VERSION}
 MCP server for the WhatsApp Agent Platform.
-Your MCP client starts this server for you; see ${REPO}#setup-by-client
 
 Usage:
-  ${SERVER_NAME} [stdio] [--channel]   Serve MCP over stdio (default)
+  ${SERVER_NAME}                        In a terminal: run setup. Launched by an MCP client: serve over stdio.
+  ${SERVER_NAME} setup                  Save your API key, pair your phone, add the server to your agents
+  ${SERVER_NAME} stdio [--channel]      Serve MCP over stdio
   ${SERVER_NAME} http [--host H] [--port P]
                                         Serve MCP over Streamable HTTP
-  ${SERVER_NAME} pair                  Approve the WhatsApp account that may reach the model
+  ${SERVER_NAME} pair                   Approve the WhatsApp account that may reach the model
 
-Options:
+Setup options (for scripts and CI):
+  --client <id>  Agent to configure; repeatable (e.g. claude-code, codex, opencode, cursor, vscode)
+  --yes          Don't prompt; take the key from WHATSAPP_API_TOKEN or the saved key
+  --skip-pair    Don't pair a phone
+
+Server options:
   --channel      Live push: send inbound messages into the session (MCP clients with channel support)
   --host, --port Override MCP_HTTP_HOST / MCP_HTTP_PORT
   -h, --help     Show this help
   -v, --version  Show the version
 
-Environment: WHATSAPP_API_TOKEN (required). See README for the full list.`;
+Docs: ${REPO}`;
 
-async function main(argv: string[]): Promise<void> {
+const COMMANDS = ['setup', 'stdio', 'http', 'pair'];
+
+async function main(argv: string[]): Promise<number | void> {
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
@@ -36,6 +45,9 @@ async function main(argv: string[]): Promise<void> {
       channel: { type: 'boolean', default: false },
       host: { type: 'string' },
       port: { type: 'string' },
+      client: { type: 'string', multiple: true },
+      yes: { type: 'boolean', default: false },
+      'skip-pair': { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
       version: { type: 'boolean', short: 'v', default: false },
     },
@@ -43,20 +55,30 @@ async function main(argv: string[]): Promise<void> {
   if (values.help) return void process.stdout.write(HELP + '\n');
   if (values.version) return void process.stdout.write(SERVER_VERSION + '\n');
 
-  const command = positionals[0] ?? 'stdio';
-  if (!['stdio', 'http', 'pair'].includes(command) || positionals.length > 1) {
+  const tty = process.stdin.isTTY === true;
+  // MCP clients pipe stdin, so a bare invocation from a terminal is a person who wants setup.
+  const command = positionals[0] ?? (tty ? 'setup' : 'stdio');
+  if (!COMMANDS.includes(command) || positionals.length > 1) {
     throw new ConfigError(`Unknown command "${positionals.join(' ')}". Run with --help.`);
   }
   if (values.channel && command !== 'stdio') throw new ConfigError('--channel is only supported with the stdio transport.');
+  if (command !== 'setup' && (values.client?.length || values.yes || values['skip-pair'])) {
+    throw new ConfigError('--client, --yes and --skip-pair only apply to `setup`.');
+  }
 
-  // A person started the stdio server in a terminal instead of an MCP client launching it.
-  const interactive = command === 'stdio' && process.stdin.isTTY === true;
+  if (command === 'setup') {
+    return runSetup({
+      interactive: tty && !values.yes,
+      ...(values.client?.length ? { clients: values.client } : {}),
+      skipPair: values['skip-pair'],
+    });
+  }
 
   let config: ReturnType<typeof loadConfig>;
   try {
     config = loadConfig();
   } catch (e) {
-    if (interactive) process.stderr.write(terminalHint(false));
+    if (command === 'stdio' && tty) process.stderr.write(terminalHint(false));
     throw e;
   }
   const logger = createLogger(config.logLevel);
@@ -96,21 +118,20 @@ async function main(argv: string[]): Promise<void> {
       backgroundPoll: config.backgroundPoll ?? values.channel,
       onClose: () => void shutdown('client disconnected'),
     });
-    if (interactive) process.stderr.write(terminalHint(true));
+    if (tty) process.stderr.write(terminalHint(true));
   }
 }
 
-/** Shown (on stderr) only when a person runs the stdio server directly in a terminal. */
+/** Shown (on stderr) only when a person runs `stdio` directly in a terminal. */
 export function terminalHint(waiting: boolean): string {
   return [
     '',
-    `${SERVER_NAME} is an MCP server. You don't run it by hand: your MCP client`,
-    '(Cursor, VS Code, Claude, Gemini CLI, your own agent, ...) starts it and talks to it over stdin/stdout.',
+    `${SERVER_NAME} is an MCP server. Your MCP client starts it and talks to it over stdin/stdout.`,
     '',
     ...(waiting ? ['It is running and waiting for a client now. Press Ctrl+C to exit.', ''] : []),
-    `  Add it to your client:       ${REPO}#setup-by-client`,
-    `  Approve your phone first:    npx -y ${SERVER_NAME} pair`,
-    `  Try the tools in a browser:  npx @modelcontextprotocol/inspector -e WHATSAPP_API_TOKEN=your-key npx -y ${SERVER_NAME}`,
+    `  Set everything up:           npx -y ${SERVER_NAME} setup`,
+    `  Add it to a client by hand:  ${REPO}#setup-by-client`,
+    `  Try the tools in a browser:  npx @modelcontextprotocol/inspector -e WHATSAPP_API_TOKEN=your-key npx -y ${SERVER_NAME} stdio`,
     '',
     '',
   ].join('\n');
@@ -119,38 +140,26 @@ export function terminalHint(waiting: boolean): string {
 /** Approve a sender by having them send a one-time code to the agent. */
 async function pair(config: ReturnType<typeof loadConfig>, logger: ReturnType<typeof createLogger>): Promise<void> {
   const deps = await createDeps(config, logger, { allowAllSenders: true });
-  const code = String(randomInt(100000, 1000000));
+  const code = newPairingCode();
   process.stdout.write(`Send this code to your WhatsApp agent from the account you want to approve:\n\n    ${code}\n\nWaiting (5 minutes)…\n`);
-
-  const deadline = Date.now() + 5 * 60_000;
-  const { store } = deps;
-  return new Promise<void>((resolve, reject) => {
-    deps.feed.on('message', (e) => {
-      if (e.message.type !== 'text' || e.message.text?.body.trim() !== code) return;
-      const id = e.message.from;
-      void store
-        .update((s) => {
-          if (!s.pairedSenders.includes(id)) s.pairedSenders.push(id);
-          s.lastSender = id;
-        })
-        .then(async () => {
-          await deps.feed.stop();
-          process.stdout.write(`Approved ${id}${e.senderName ? ` (${e.senderName})` : ''}. Saved to ${store.file}\n`);
-          resolve();
-        }, reject);
-    });
-    deps.feed.start();
-    setTimeout(() => {
-      void deps.feed.stop().then(() => reject(new ConfigError('Timed out waiting for the pairing code.')));
-    }, deadline - Date.now()).unref();
-  });
+  try {
+    const who = await waitForPairing(deps, code);
+    process.stdout.write(`Approved ${who.id}${who.name ? ` (${who.name})` : ''}. Saved to ${deps.store.file}\n`);
+  } catch (e) {
+    throw new ConfigError((e as Error).message);
+  }
 }
 
-main(process.argv.slice(2)).catch((e: unknown) => {
-  if (e instanceof ConfigError) {
-    process.stderr.write(`${e.message}\n`);
-    process.exit(2);
-  }
-  process.stderr.write(`${(e as Error).stack ?? String(e)}\n`);
-  process.exit(1);
-});
+main(process.argv.slice(2)).then(
+  (code) => {
+    if (typeof code === 'number' && code !== 0) process.exit(code);
+  },
+  (e: unknown) => {
+    if (e instanceof ConfigError) {
+      process.stderr.write(`${e.message}\n`);
+      process.exit(2);
+    }
+    process.stderr.write(`${(e as Error).stack ?? String(e)}\n`);
+    process.exit(1);
+  },
+);

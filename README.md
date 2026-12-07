@@ -19,24 +19,14 @@ from your phone.
 
 </div>
 
-Add it to your MCP client's config. The client starts the server for you; there's nothing to run by
-hand:
-
-```json
-{
-  "mcpServers": {
-    "whatsapp": {
-      "command": "npx",
-      "args": ["-y", "whatsapp-agents-mcp"],
-      "env": { "WHATSAPP_API_TOKEN": "your-key" }
-    }
-  }
-}
+```bash
+npx -y whatsapp-agents-mcp
 ```
 
-Works with any MCP client: desktop assistants, Cursor, VS Code, Windsurf, Cline, Gemini CLI, Codex,
-Claude Code, and agents you build yourself with an MCP SDK. New here? Start with the
-[Quick start](#quick-start).
+Run it in a terminal. It asks for your agent's API key, pairs your phone, and adds itself to the agents
+you pick: Claude Code, Codex, OpenCode, Cursor, VS Code, Gemini CLI, Claude Desktop, Windsurf, Zed,
+GitHub Copilot CLI and 15 more. Prefer editing config files yourself? See
+[Setup by client](#setup-by-client).
 
 ## Table of contents
 
@@ -61,6 +51,8 @@ a terminal or a chat tab. WhatsApp is the app you actually check. This server gi
 agent a real WhatsApp line, built on the official **WhatsApp Agent Platform** API: no web-scraping and no
 unofficial clients.
 
+- **One-command setup:** `npx -y whatsapp-agents-mcp` saves your key, pairs your phone and registers the
+  server in 25 agent clients.
 - **Two-way:** text, images, voice notes, video, documents, stickers, reactions, quoted replies, read
   receipts and typing indicators.
 - **Any client, every transport:** stdio and Streamable HTTP, each serving clients on the current
@@ -70,8 +62,8 @@ unofficial clients.
 - **Approve from your phone:** reply `yes abcde` to let the agent run a command.
 - **Safe by default:** sender allowlist, sandboxed file access, localhost-only HTTP with
   DNS-rebinding protection and optional bearer auth.
-- **Production-grade:** TypeScript, the official MCP SDK v2, and 45 tests including the real binary
-  over stdio.
+- **Production-grade:** TypeScript, the official MCP SDK v2, and 60 tests, including the real binary
+  over stdio and the setup wizard driven through a real terminal.
 
 ## What you can do
 
@@ -91,28 +83,47 @@ You need **Node.js 22+** and a WhatsApp agent. It takes about two minutes.
 **1. Create an agent and copy its API key.** In WhatsApp, open **Settings → Agents → Create an agent**,
 then the agent's **Chat info → API key**.
 
-**2. Approve your WhatsApp account**, so only you can reach the model:
+**2. Run setup in a terminal:**
 
 ```bash
-WHATSAPP_API_TOKEN=your-key npx -y whatsapp-agents-mcp pair
+npx -y whatsapp-agents-mcp
 ```
 
-Send the six-digit code it prints to your agent from WhatsApp.
+It walks you through three steps:
 
-**3. Add the server to your MCP client** using one of the snippets below, then ask your agent to
-*"send me a WhatsApp message saying hi"*.
+- Paste the API key. It's checked with WhatsApp and saved once, readable only by you; agent configs
+  never contain it.
+- Pair your phone by sending a six-digit code to your agent. Only paired accounts can reach your agents.
+- Pick your agents from a list, with the ones installed on your machine already ticked. Where an agent
+  has an official command, setup uses it (`claude mcp add`, `codex mcp add`). Every other agent's config
+  is written by [add-mcp](https://github.com/neon-solutions/add-mcp).
+
+**3. Restart your agent and ask it** *"send me a WhatsApp message saying hi"*.
+
+Re-run setup any time to add more agents or change the key. To script it, for example in a dotfiles repo
+or CI:
+
+```bash
+WHATSAPP_API_TOKEN=your-key npx -y whatsapp-agents-mcp setup --client claude-code --client codex --yes
+```
 
 No MCP client handy? Try the tools in your browser with the official MCP Inspector:
 
 ```bash
-npx @modelcontextprotocol/inspector -e WHATSAPP_API_TOKEN=your-key npx -y whatsapp-agents-mcp
+npx @modelcontextprotocol/inspector -e WHATSAPP_API_TOKEN=your-key npx -y whatsapp-agents-mcp stdio
 ```
 
 ## Setup by client
 
-This is a standard stdio MCP server. Your client launches it with `npx -y whatsapp-agents-mcp` and talks
-to it over stdin/stdout, so you never run that command yourself. If you do, it prints a short note and
-waits for a client. It needs one environment variable, `WHATSAPP_API_TOKEN`.
+`setup` does all of this for you. To configure a client by hand, add a standard stdio MCP server: your
+client launches it with `npx -y whatsapp-agents-mcp` and talks to it over stdin/stdout. If you ran
+`setup`, the key is already saved and `WHATSAPP_API_TOKEN` is optional; otherwise set it in the client's
+config as shown below.
+
+Supported `--client` ids: `claude-code`, `codex`, `opencode`, `cursor`, `vscode`, `gemini-cli`,
+`claude-desktop`, `windsurf`, `zed`, `github-copilot-cli`, `cline`, `cline-cli`, `goose`, `kiro-cli`,
+`antigravity`, `grok-build`, `factory-droid`, `junie`, `kilo-code`, `kimi-code`, `hermes`, `pi`,
+`mcporter`, `mastracode`, `fx`.
 
 <details open>
 <summary><b>JSON <code>mcpServers</code> config: desktop assistants, Cursor, Windsurf, Cline, Gemini CLI</b></summary>
@@ -279,11 +290,11 @@ flowchart LR
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `WHATSAPP_API_TOKEN` | **required** | Your agent's API key. |
+| `WHATSAPP_API_TOKEN` | key saved by `setup` | Your agent's API key. Overrides the saved key when set. |
 | `WHATSAPP_ALLOWED_SENDERS` | none | Comma-separated `user:<id>` values, or `*` for anyone. Merged with accounts approved by `pair`. |
 | `WHATSAPP_START_FROM` | `new` | `new` ignores messages received before the first run; `all` replays the platform's 30-day backlog. |
-| `WHATSAPP_FILE_ROOTS` | current directory | Comma-separated folders that `send_media` may read from. Downloads go to `<first folder>/whatsapp-media`. |
-| `WHATSAPP_STATE_DIR` | `~/.whatsapp-agents-mcp` | Offset, cursor, approved senders and contact names (file mode 600; keyed by a hash of the token, never the token itself). |
+| `WHATSAPP_FILE_ROOTS` | current directory (`<state dir>/files` if that's `/`) | Comma-separated folders that `send_media` may read from. Downloads go to `<first folder>/whatsapp-media`. |
+| `WHATSAPP_STATE_DIR` | `~/.whatsapp-agents-mcp` | The saved API key (`credentials.json`), plus offsets, approved senders and contact names. Files are mode 600. |
 | `WHATSAPP_BACKGROUND_POLL` | on for HTTP and push mode, off for plain stdio | Poll continuously instead of only when `whatsapp_get_updates` is called. |
 | `WHATSAPP_PERMISSION_RELAY` | `0` | Relay tool-approval prompts to WhatsApp (push mode). |
 | `WHATSAPP_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. JSON lines on stderr; stdout is reserved for MCP. |
@@ -293,7 +304,9 @@ flowchart LR
 | `MCP_HTTP_ALLOWED_HOSTS` / `MCP_HTTP_ALLOWED_ORIGINS` | none | Extra accepted `Host` names and `Origin` hostnames. |
 
 ```text
-whatsapp-agents-mcp [stdio] [--channel]       Serve MCP over stdio (default); --channel enables live push
+whatsapp-agents-mcp                           In a terminal: setup. Launched by an MCP client: stdio server.
+whatsapp-agents-mcp setup [--client <id>]... [--yes] [--skip-pair]
+whatsapp-agents-mcp stdio [--channel]         Serve MCP over stdio; --channel enables live push
 whatsapp-agents-mcp http [--host H] [--port P]
 whatsapp-agents-mcp pair                      Approve the WhatsApp account that may reach the model
 whatsapp-agents-mcp --help | --version
@@ -306,8 +319,9 @@ whatsapp-agents-mcp --help | --version
   whoever can reply can approve tool use.
 - **File sandbox.** `whatsapp_send_media` only reads inside `WHATSAPP_FILE_ROOTS`. Paths are resolved
   through symlinks, so `..` and links can't escape.
-- **Token handling.** The API key is only sent to the platform's own hosts, is never logged, and is never
-  written to the state file.
+- **Token handling.** `setup` saves the API key once, in `~/.whatsapp-agents-mcp/credentials.json`
+  (mode 600), so agent configs never contain it. The key is only sent to the platform's own hosts and is
+  never logged.
 - **HTTP.** The server binds to loopback by default and validates `Host` and `Origin`. On any other
   interface it requires both a bearer token (compared in constant time) and an allowlist of host names.
 
@@ -343,6 +357,16 @@ Any app that speaks MCP. MCP is an open standard, so the model behind the client
 </details>
 
 <details>
+<summary><b>Where is my API key stored? How do I change or remove it?</b></summary>
+
+`setup` stores it in `~/.whatsapp-agents-mcp/credentials.json`, readable only by your user, and
+registers agents without the key. To change it, re-run `npx -y whatsapp-agents-mcp setup`. To remove
+everything, delete `~/.whatsapp-agents-mcp` and remove the `whatsapp` entry from your agents (for
+example `claude mcp remove whatsapp -s user`, `codex mcp remove whatsapp`, or
+`npx add-mcp remove whatsapp -g` for the rest).
+</details>
+
+<details>
 <summary><b>Can I run it on a server for a hosted agent?</b></summary>
 
 Yes. Use `http` mode with a bearer token and an allowed-hosts list (see the Streamable HTTP section
@@ -372,6 +396,10 @@ cd whatsapp-agents-mcp && npm install && npm test
 
 Tests run against [`test/helpers/fakeWhatsApp.ts`](test/helpers/fakeWhatsApp.ts), an in-memory fake of
 the WhatsApp Agent Platform API, so you never need a real key to contribute.
+
+Built on the official [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk).
+Agent registration uses [add-mcp](https://github.com/neon-solutions/add-mcp), and the setup wizard uses
+[@clack/prompts](https://github.com/bombshell-dev/clack).
 
 **If this saves you time, a star helps other people find it.**
 

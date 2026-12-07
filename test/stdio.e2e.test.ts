@@ -89,7 +89,7 @@ suite('stdio binary', () => {
   });
 
   it('exits 2 with a clear message when the token is missing', () => {
-    const r = spawnSync(process.execPath, [CLI], { encoding: 'utf8', env: { PATH: process.env.PATH ?? '' } });
+    const r = spawnSync(process.execPath, [CLI], { encoding: 'utf8', env: { PATH: process.env.PATH ?? '', WHATSAPP_STATE_DIR: dir } });
     expect(r.status).toBe(2);
     expect(r.stderr).toMatch(/WHATSAPP_API_TOKEN is required/);
     expect(r.stdout).toBe(''); // stdout is reserved for JSON-RPC
@@ -110,7 +110,7 @@ suite('stdio binary', () => {
       'os.kill(pid, signal.SIGINT)',
       'sys.stdout.write(out.decode(errors="replace"))',
     ].join('\n');
-    const r = spawnSync('python3', ['-I', '-c', py, process.execPath, CLI], { encoding: 'utf8', env: env() });
+    const r = spawnSync('python3', ['-I', '-c', py, process.execPath, CLI, 'stdio'], { encoding: 'utf8', env: env() });
     if (r.error) return; // python3 unavailable: nothing to check here
     expect(r.stdout).toMatch(/is an MCP server/);
     expect(r.stdout).toMatch(/waiting for a client/);

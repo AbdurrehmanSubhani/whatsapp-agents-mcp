@@ -8,21 +8,21 @@
     "source": "github"
   },
   "websiteUrl": "https://github.com/AbdurrehmanSubhani/whatsapp-agents-mcp#readme",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "whatsapp-agents-mcp",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
           "name": "WHATSAPP_API_TOKEN",
-          "description": "API key of your WhatsApp agent (WhatsApp > Settings > Agents > your agent > Chat info > API key).",
-          "isRequired": true,
+          "description": "API key of your WhatsApp agent. Optional if you ran `npx -y whatsapp-agents-mcp setup`, which saves it.",
+          "isRequired": false,
           "isSecret": true,
           "format": "string"
         },

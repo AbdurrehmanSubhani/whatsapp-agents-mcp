@@ -4,15 +4,25 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [0.1.1] - 2026-12-07
+## [0.2.0] - 2026-12-07
+
+### Added
+
+- `setup` command, and the default when run in a terminal: paste and verify your API key, pair your phone,
+  then pick agents to register the server in. Supports 25 clients through [add-mcp](https://github.com/neon-solutions/add-mcp);
+  Claude Code and Codex use their own `mcp add` commands when installed. Scriptable with
+  `--client <id>`, `--yes` and `--skip-pair`.
+- The API key is saved once in `~/.whatsapp-agents-mcp/credentials.json` (mode 600), so agent configs
+  carry no secrets. `WHATSAPP_API_TOKEN` still overrides it.
 
 ### Changed
 
-- Running the server directly in a terminal now prints a short note on stderr: it is an MCP server your
-  client starts, plus links to client setup, `pair` and the MCP Inspector. Nothing changes when an MCP
-  client launches it.
-- README: the first snippet is now the MCP client config instead of a bare `npx` command; added an
-  MCP Inspector command that passes the API key correctly; removed emoji.
+- When an MCP client starts the server with `/` as its working directory, file access now defaults to
+  `<state dir>/files` instead of the whole disk.
+- Running `stdio` by hand in a terminal prints a short note on stderr explaining that an MCP client starts
+  it. Nothing changes when a client launches it.
+- README: leads with one-command setup; the MCP Inspector command now passes the API key with `-e`;
+  emoji removed.
 - `npm run inspect` passes `WHATSAPP_API_TOKEN` through to the server.
 
 ## [0.1.0] - 2026-12-07
@@ -31,5 +41,5 @@ All notable changes to this project are documented here. The format follows
   limits, and a retry policy that never double-sends.
 - HTTP hardening: loopback by default, Host/Origin validation, optional bearer auth.
 
-[0.1.1]: https://github.com/AbdurrehmanSubhani/whatsapp-agents-mcp/releases/tag/v0.1.1
+[0.2.0]: https://github.com/AbdurrehmanSubhani/whatsapp-agents-mcp/releases/tag/v0.2.0
 [0.1.0]: https://github.com/AbdurrehmanSubhani/whatsapp-agents-mcp/releases/tag/v0.1.0
