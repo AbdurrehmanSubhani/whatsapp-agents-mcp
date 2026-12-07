@@ -1,0 +1,72 @@
+{
+  "name": "whatsapp-agents-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for the WhatsApp Agent Platform: send and receive WhatsApp messages from Claude Code, Claude Desktop, Cursor and any MCP client. stdio + Streamable HTTP, with a Claude Code channel mode.",
+  "mcpName": "io.github.AbdurrehmanSubhani/whatsapp-agents-mcp",
+  "license": "MIT",
+  "author": "Abdurrehman Subhani (https://github.com/AbdurrehmanSubhani)",
+  "homepage": "https://github.com/AbdurrehmanSubhani/whatsapp-agents-mcp#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AbdurrehmanSubhani/whatsapp-agents-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/AbdurrehmanSubhani/whatsapp-agents-mcp/issues"
+  },
+  "type": "module",
+  "bin": {
+    "whatsapp-agents-mcp": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "start": "node dist/cli.js",
+    "inspect": "npx @modelcontextprotocol/inspector node dist/cli.js",
+    "prepare": "npm run build",
+    "prepublishOnly": "npm run typecheck && npm run build && npm test"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "whatsapp",
+    "whatsapp-api",
+    "whatsapp-bot",
+    "whatsapp-agent",
+    "claude",
+    "claude-code",
+    "claude-desktop",
+    "anthropic",
+    "cursor",
+    "ai-agent",
+    "chatbot",
+    "channels",
+    "streamable-http",
+    "stdio"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/node": "^2.1.2",
+    "@modelcontextprotocol/server": "^2.4.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
+    "@types/node": "26.6.11",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

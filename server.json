@@ -1,0 +1,44 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.AbdurrehmanSubhani/whatsapp-agents-mcp",
+  "title": "WhatsApp Agents",
+  "description": "Send and receive WhatsApp messages from Claude and any MCP client via the WhatsApp Agent Platform.",
+  "repository": {
+    "url": "https://github.com/AbdurrehmanSubhani/whatsapp-agents-mcp",
+    "source": "github"
+  },
+  "websiteUrl": "https://github.com/AbdurrehmanSubhani/whatsapp-agents-mcp#readme",
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "whatsapp-agents-mcp",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "WHATSAPP_API_TOKEN",
+          "description": "API key of your WhatsApp agent (WhatsApp > Settings > Agents > your agent > Chat info > API key).",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "WHATSAPP_ALLOWED_SENDERS",
+          "description": "Comma-separated user:<id> senders allowed to reach the model (or run `npx whatsapp-agents-mcp pair`).",
+          "isRequired": false,
+          "format": "string"
+        },
+        {
+          "name": "WHATSAPP_FILE_ROOTS",
+          "description": "Comma-separated directories the server may read uploads from and save downloads to.",
+          "isRequired": false,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}
