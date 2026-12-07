@@ -19,12 +19,24 @@ from your phone.
 
 </div>
 
-```bash
-npx -y whatsapp-agents-mcp
+Add it to your MCP client's config. The client starts the server for you; there's nothing to run by
+hand:
+
+```json
+{
+  "mcpServers": {
+    "whatsapp": {
+      "command": "npx",
+      "args": ["-y", "whatsapp-agents-mcp"],
+      "env": { "WHATSAPP_API_TOKEN": "your-key" }
+    }
+  }
+}
 ```
 
 Works with any MCP client: desktop assistants, Cursor, VS Code, Windsurf, Cline, Gemini CLI, Codex,
-Claude Code, and agents you build yourself with an MCP SDK.
+Claude Code, and agents you build yourself with an MCP SDK. New here? Start with the
+[Quick start](#quick-start).
 
 ## Table of contents
 
@@ -90,10 +102,17 @@ Send the six-digit code it prints to your agent from WhatsApp.
 **3. Add the server to your MCP client** using one of the snippets below, then ask your agent to
 *"send me a WhatsApp message saying hi"*.
 
+No MCP client handy? Try the tools in your browser with the official MCP Inspector:
+
+```bash
+npx @modelcontextprotocol/inspector -e WHATSAPP_API_TOKEN=your-key npx -y whatsapp-agents-mcp
+```
+
 ## Setup by client
 
-The server is a standard stdio MCP server, started with `npx -y whatsapp-agents-mcp`. It needs one
-environment variable, `WHATSAPP_API_TOKEN`.
+This is a standard stdio MCP server. Your client launches it with `npx -y whatsapp-agents-mcp` and talks
+to it over stdin/stdout, so you never run that command yourself. If you do, it prints a short note and
+waits for a client. It needs one environment variable, `WHATSAPP_API_TOKEN`.
 
 <details open>
 <summary><b>JSON <code>mcpServers</code> config: desktop assistants, Cursor, Windsurf, Cline, Gemini CLI</b></summary>

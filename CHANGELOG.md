@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-12-07
+
+### Changed
+
+- Running the server directly in a terminal now prints a short note on stderr: it is an MCP server your
+  client starts, plus links to client setup, `pair` and the MCP Inspector. Nothing changes when an MCP
+  client launches it.
+- README: the first snippet is now the MCP client config instead of a bare `npx` command; added an
+  MCP Inspector command that passes the API key correctly; removed emoji.
+- `npm run inspect` passes `WHATSAPP_API_TOKEN` through to the server.
+
 ## [0.1.0] - 2026-12-07
 
 ### Added
@@ -20,4 +31,5 @@ All notable changes to this project are documented here. The format follows
   limits, and a retry policy that never double-sends.
 - HTTP hardening: loopback by default, Host/Origin validation, optional bearer auth.
 
+[0.1.1]: https://github.com/AbdurrehmanSubhani/whatsapp-agents-mcp/releases/tag/v0.1.1
 [0.1.0]: https://github.com/AbdurrehmanSubhani/whatsapp-agents-mcp/releases/tag/v0.1.0

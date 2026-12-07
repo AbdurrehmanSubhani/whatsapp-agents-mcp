@@ -8,8 +8,11 @@ import { startHttp } from './transports/http.js';
 import { startStdio } from './transports/stdio.js';
 import { SERVER_NAME, SERVER_VERSION } from './version.js';
 
+const REPO = 'https://github.com/AbdurrehmanSubhani/whatsapp-agents-mcp';
+
 const HELP = `${SERVER_NAME} ${SERVER_VERSION}
 MCP server for the WhatsApp Agent Platform.
+Your MCP client starts this server for you; see ${REPO}#setup-by-client
 
 Usage:
   ${SERVER_NAME} [stdio] [--channel]   Serve MCP over stdio (default)
@@ -46,7 +49,16 @@ async function main(argv: string[]): Promise<void> {
   }
   if (values.channel && command !== 'stdio') throw new ConfigError('--channel is only supported with the stdio transport.');
 
-  const config = loadConfig();
+  // A person started the stdio server in a terminal instead of an MCP client launching it.
+  const interactive = command === 'stdio' && process.stdin.isTTY === true;
+
+  let config: ReturnType<typeof loadConfig>;
+  try {
+    config = loadConfig();
+  } catch (e) {
+    if (interactive) process.stderr.write(terminalHint(false));
+    throw e;
+  }
   const logger = createLogger(config.logLevel);
 
   if (command === 'pair') return pair(config, logger);
@@ -84,7 +96,24 @@ async function main(argv: string[]): Promise<void> {
       backgroundPoll: config.backgroundPoll ?? values.channel,
       onClose: () => void shutdown('client disconnected'),
     });
+    if (interactive) process.stderr.write(terminalHint(true));
   }
+}
+
+/** Shown (on stderr) only when a person runs the stdio server directly in a terminal. */
+export function terminalHint(waiting: boolean): string {
+  return [
+    '',
+    `${SERVER_NAME} is an MCP server. You don't run it by hand: your MCP client`,
+    '(Cursor, VS Code, Claude, Gemini CLI, your own agent, ...) starts it and talks to it over stdin/stdout.',
+    '',
+    ...(waiting ? ['It is running and waiting for a client now. Press Ctrl+C to exit.', ''] : []),
+    `  Add it to your client:       ${REPO}#setup-by-client`,
+    `  Approve your phone first:    npx -y ${SERVER_NAME} pair`,
+    `  Try the tools in a browser:  npx @modelcontextprotocol/inspector -e WHATSAPP_API_TOKEN=your-key npx -y ${SERVER_NAME}`,
+    '',
+    '',
+  ].join('\n');
 }
 
 /** Approve a sender by having them send a one-time code to the agent. */

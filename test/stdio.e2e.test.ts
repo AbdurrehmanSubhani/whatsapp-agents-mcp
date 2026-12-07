@@ -95,6 +95,34 @@ suite('stdio binary', () => {
     expect(r.stdout).toBe(''); // stdout is reserved for JSON-RPC
   });
 
+  it('explains itself when a person runs it in a terminal', () => {
+    // Give the server a real pseudo-terminal as stdin, read its output briefly, then stop it.
+    const py = [
+      'import os, sys, time, select, signal',
+      'pid, fd = os.forkpty()',
+      'if pid == 0: os.execv(sys.argv[1], sys.argv[1:])',
+      'out = b""; end = time.time() + 3',
+      'while time.time() < end and b"Ctrl+C" not in out:',
+      '    r, _, _ = select.select([fd], [], [], 0.2)',
+      '    if r:',
+      '        try: out += os.read(fd, 4096)',
+      '        except OSError: break',
+      'os.kill(pid, signal.SIGINT)',
+      'sys.stdout.write(out.decode(errors="replace"))',
+    ].join('\n');
+    const r = spawnSync('python3', ['-I', '-c', py, process.execPath, CLI], { encoding: 'utf8', env: env() });
+    if (r.error) return; // python3 unavailable: nothing to check here
+    expect(r.stdout).toMatch(/is an MCP server/);
+    expect(r.stdout).toMatch(/waiting for a client/);
+    expect(r.stdout).toMatch(/inspector -e WHATSAPP_API_TOKEN=/);
+  });
+
+  it('stays silent on stdout and stderr hints when launched by a client (piped)', () => {
+    const r = spawnSync(process.execPath, [CLI], { encoding: 'utf8', env: env(), input: '', timeout: 5000 });
+    expect(r.stdout).toBe('');
+    expect(r.stderr).not.toMatch(/is an MCP server/);
+  });
+
   it('rejects --channel with http', () => {
     const r = spawnSync(process.execPath, [CLI, 'http', '--channel'], { encoding: 'utf8', env: env() });
     expect(r.status).toBe(2);

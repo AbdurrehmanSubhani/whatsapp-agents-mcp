@@ -1,6 +1,6 @@
 {
   "name": "whatsapp-agents-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "MCP server for the WhatsApp Agent Platform: connect any AI agent or MCP client to WhatsApp to send and receive messages and media. stdio + Streamable HTTP, with optional live push.",
   "mcpName": "io.github.AbdurrehmanSubhani/whatsapp-agents-mcp",
   "license": "MIT",
@@ -35,7 +35,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "start": "node dist/cli.js",
-    "inspect": "npx @modelcontextprotocol/inspector node dist/cli.js",
+    "inspect": "npx @modelcontextprotocol/inspector -e WHATSAPP_API_TOKEN=$WHATSAPP_API_TOKEN node dist/cli.js",
     "prepare": "npm run build",
     "prepublishOnly": "npm run typecheck && npm run build && npm test"
   },
