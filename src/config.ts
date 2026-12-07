@@ -32,7 +32,7 @@ const EnvSchema = z.object({
   WHATSAPP_START_FROM: z.enum(['new', 'all']).default('new'),
   /** Poll continuously in the background. Defaults to on for HTTP and channel mode, off for plain stdio. */
   WHATSAPP_BACKGROUND_POLL: bool,
-  /** Relay Claude Code permission prompts to WhatsApp (channel mode only). */
+  /** Relay the client's tool-permission prompts to WhatsApp (channel mode only). */
   WHATSAPP_PERMISSION_RELAY: bool,
   WHATSAPP_LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
 

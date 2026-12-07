@@ -13,7 +13,8 @@ All notable changes to this project are documented here. The format follows
   and `whatsapp_delete_media`.
 - stdio and Streamable HTTP transports, each serving clients on both the `2026-07-28` and the 2025
   (`initialize`) protocol.
-- Claude Code channel mode (`--channel`), with optional permission relay to WhatsApp.
+- Live push mode (`--channel`) for MCP clients that support channels, with optional tool-permission
+  relay to WhatsApp.
 - `pair` command to approve the WhatsApp account allowed to reach the model.
 - Platform-conformant polling (single poller, persisted offsets, de-duplication), client-side rate
   limits, and a retry policy that never double-sends.

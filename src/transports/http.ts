@@ -34,8 +34,8 @@ const LOOPBACK = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 /**
  * Streamable HTTP endpoint. `createMcpHandler` serves 2026-07-28 clients and, by default,
  * 2025-era clients statelessly (one server instance per request), so no session state is
- * kept here. Inbound messages are read with `whatsapp_get_updates`; push delivery
- * (channels) is a stdio-only Claude Code feature.
+ * kept here. Inbound messages are read with `whatsapp_get_updates`; live push
+ * (channels) is served over stdio only.
  */
 export async function startHttp(deps: ServerDeps, o: HttpOptions): Promise<RunningHttp> {
   const { config, feed, logger } = deps;

@@ -18,7 +18,7 @@ Usage:
   ${SERVER_NAME} pair                  Approve the WhatsApp account that may reach the model
 
 Options:
-  --channel      Run as a Claude Code channel: push inbound messages into the session
+  --channel      Live push: send inbound messages into the session (MCP clients with channel support)
   --host, --port Override MCP_HTTP_HOST / MCP_HTTP_PORT
   -h, --help     Show this help
   -v, --version  Show the version

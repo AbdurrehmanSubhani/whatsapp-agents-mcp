@@ -29,7 +29,7 @@ body:
     id: client
     attributes:
       label: MCP client and version
-      placeholder: Claude Code 2.x, Claude Desktop, Cursor, …
+      placeholder: e.g. Cursor 2.x, VS Code, Gemini CLI, your own SDK client, …
   - type: input
     id: versions
     attributes:

@@ -44,7 +44,7 @@ export function attachChannel(server: McpServer, deps: ServerDeps, opts: { permi
       pending.set(p.request_id, Date.now() + PENDING_TTL_MS);
       // description/input_preview come from the model's tool call: show them as data, truncated.
       const preview = p.input_preview.length > 600 ? `${p.input_preview.slice(0, 600)}…` : p.input_preview;
-      const text = `Claude wants to use *${p.tool_name}*\n${p.description}\n\n\`\`\`${preview}\`\`\`\n\nReply "yes ${p.request_id}" or "no ${p.request_id}".`;
+      const text = `Your agent wants to use *${p.tool_name}*\n${p.description}\n\n\`\`\`${preview}\`\`\`\n\nReply "yes ${p.request_id}" or "no ${p.request_id}".`;
       try {
         await client.sendMessage({ to, type: 'text', text: { body: text.slice(0, 4096) } });
       } catch (e) {
