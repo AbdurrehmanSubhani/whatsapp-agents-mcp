@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [0.2.0] - 2026-12-07
+## [1.1.0] - 2026-12-08
 
 ### Added
 
@@ -45,5 +45,5 @@ All notable changes to this project are documented here. The format follows
   limits, and a retry policy that never double-sends.
 - HTTP hardening: loopback by default, Host/Origin validation, optional bearer auth.
 
-[0.2.0]: https://github.com/AbdurrehmanSubhani/whatsapp-agents-mcp/releases/tag/v0.2.0
+[1.1.0]: https://github.com/AbdurrehmanSubhani/whatsapp-agents-mcp/releases/tag/v1.1.0
 [0.1.0]: https://github.com/AbdurrehmanSubhani/whatsapp-agents-mcp/releases/tag/v0.1.0
