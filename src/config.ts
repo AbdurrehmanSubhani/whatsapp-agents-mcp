@@ -2,6 +2,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { z } from 'zod';
 import { resolveToken, systemKeychain, type KeySource, type Keychain, type ResolvedToken } from './credentials.js';
+import { insecureUrlReason } from './net.js';
 
 /** Comma-separated list → trimmed, non-empty strings. */
 const csv = z
@@ -29,7 +30,14 @@ const EnvSchema = z.object({
     .trim()
     .optional()
     .transform((v) => v || undefined),
-  WHATSAPP_API_BASE_URL: z.url({ protocol: /^https?$/ }).default('https://api.whatsapp.com/agent/v1'),
+  /** https only; plain http is accepted for loopback (local mocks), since the API key rides on every request. */
+  WHATSAPP_API_BASE_URL: z
+    .url({ protocol: /^https?$/ })
+    .default('https://api.whatsapp.com/agent/v1')
+    .superRefine((url, ctx) => {
+      const reason = insecureUrlReason(url);
+      if (reason) ctx.addIssue({ code: 'custom', message: reason });
+    }),
   /** `user:<id>` identifiers allowed to reach the model, or `*` for anyone. Merged with senders saved by `pair`. */
   WHATSAPP_ALLOWED_SENDERS: csv,
   WHATSAPP_STATE_DIR: z.string().default(path.join(os.homedir(), '.whatsapp-agents-mcp')),
@@ -47,6 +55,8 @@ const EnvSchema = z.object({
   MCP_HTTP_PORT: z.coerce.number().int().min(0).max(65535).default(3000),
   MCP_HTTP_PATH: z.string().startsWith('/').default('/mcp'),
   MCP_HTTP_BEARER_TOKEN: z.string().min(16, 'MCP_HTTP_BEARER_TOKEN must be at least 16 characters').optional(),
+  /** Serve HTTP on loopback with no token at all. Any local process or user can then use the agent. */
+  MCP_HTTP_NO_AUTH: bool,
   /** Extra Host header names accepted when binding to a non-loopback interface. */
   MCP_HTTP_ALLOWED_HOSTS: csv,
   /** Extra Origin hostnames accepted (browser clients). */
@@ -74,6 +84,7 @@ export interface Config {
     port: number;
     path: string;
     bearerToken: string | undefined;
+    noAuth: boolean;
     allowedHosts: string[];
     allowedOrigins: string[];
   };
@@ -102,6 +113,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd = process.c
   const allowedSenders = e.WHATSAPP_ALLOWED_SENDERS.filter((s) => s !== '*');
   const bad = allowedSenders.filter((s) => !PARTICIPANT.test(s));
   if (bad.length) throw new ConfigError(`WHATSAPP_ALLOWED_SENDERS entries must look like user:<digits>; got ${bad.join(', ')}`);
+  if (allowAllSenders && e.WHATSAPP_PERMISSION_RELAY) {
+    throw new ConfigError(
+      'WHATSAPP_PERMISSION_RELAY cannot be used with WHATSAPP_ALLOWED_SENDERS=*: anyone who can message the agent could approve tool use. List the approved user:<id> senders instead.',
+    );
+  }
 
   const stateDir = resolveStateDir(env);
   let resolved: ResolvedToken | undefined;
@@ -114,8 +130,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd = process.c
   if (!resolved) throw new ConfigError(TOKEN_REQUIRED);
   const { token, source: tokenSource } = resolved;
 
-  // Some clients (e.g. desktop apps) start servers with cwd "/": never default to the whole disk.
-  const defaultRoot = path.resolve(cwd) === path.parse(path.resolve(cwd)).root ? path.join(stateDir, 'files') : cwd;
+  // Some clients (e.g. desktop apps) start servers with cwd "/" or the home folder: never default
+  // to the whole disk or the whole home folder.
+  const here = path.resolve(cwd);
+  const tooBroad = here === path.parse(here).root || here === path.resolve(os.homedir());
+  const defaultRoot = tooBroad ? path.join(stateDir, 'files') : cwd;
   const fileRoots = (e.WHATSAPP_FILE_ROOTS.length ? e.WHATSAPP_FILE_ROOTS : [defaultRoot]).map((p) =>
     path.resolve(cwd, expandHome(p)),
   );
@@ -138,6 +157,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, cwd = process.c
       port: e.MCP_HTTP_PORT,
       path: e.MCP_HTTP_PATH,
       bearerToken: e.MCP_HTTP_BEARER_TOKEN,
+      noAuth: e.MCP_HTTP_NO_AUTH ?? false,
       allowedHosts: e.MCP_HTTP_ALLOWED_HOSTS,
       allowedOrigins: e.MCP_HTTP_ALLOWED_ORIGINS,
     },

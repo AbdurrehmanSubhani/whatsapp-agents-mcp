@@ -1,11 +1,17 @@
 import { agents, detectGlobalAgents, getAgentTypes, upsertServer, type AgentType } from 'add-mcp';
 import { x } from 'tinyexec';
-import { SERVER_NAME } from '../version.js';
+import { SERVER_NAME, SERVER_VERSION } from '../version.js';
 
 /** Name of the entry written into each client's MCP config. */
 export const ENTRY_NAME = 'whatsapp';
-/** The key lives in the credentials file, so client configs carry no secrets. */
-export const SERVER_COMMAND = { command: 'npx', args: ['-y', SERVER_NAME] };
+/**
+ * `npx` runs whatever version the spec resolves to on every client launch, with access to the API key.
+ * Pinning the major version keeps fixes flowing while a future breaking (or hijacked new-major) release
+ * is never pulled in unasked.
+ */
+export const PACKAGE_SPEC = `${SERVER_NAME}@${SERVER_VERSION.split('.')[0]}`;
+/** The key lives in the keychain or credentials file, so client configs carry no secrets. */
+export const SERVER_COMMAND = { command: 'npx', args: ['-y', PACKAGE_SPEC] };
 
 /**
  * Clients whose own CLI we prefer when it is installed. Editing their config files

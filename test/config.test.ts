@@ -112,9 +112,30 @@ describe('storing the key', () => {
   });
 });
 
+describe('sender gating', () => {
+  it('refuses permission relay when anyone may message the agent', () => {
+    const env = { WHATSAPP_STATE_DIR: dir, WHATSAPP_API_TOKEN: 'k', WHATSAPP_PERMISSION_RELAY: '1' };
+    expect(() => loadConfig({ ...env, WHATSAPP_ALLOWED_SENDERS: '*' }, dir)).toThrow(/WHATSAPP_PERMISSION_RELAY.*\*/);
+    expect(loadConfig({ ...env, WHATSAPP_ALLOWED_SENDERS: 'user:1' }, dir).permissionRelay).toBe(true);
+  });
+});
+
+describe('API base URL', () => {
+  it('rejects plain http unless it points at loopback', () => {
+    const env = { WHATSAPP_STATE_DIR: dir, WHATSAPP_API_TOKEN: 'k' };
+    expect(() => loadConfig({ ...env, WHATSAPP_API_BASE_URL: 'http://api.whatsapp.com/agent/v1' }, dir)).toThrow(/https/);
+    expect(loadConfig({ ...env, WHATSAPP_API_BASE_URL: 'http://127.0.0.1:9/agent/v1' }, dir).baseUrl).toBe('http://127.0.0.1:9/agent/v1');
+  });
+});
+
 describe('file roots', () => {
   it('never defaults to the filesystem root when started with cwd "/"', () => {
     const c = loadConfig({ WHATSAPP_STATE_DIR: dir, WHATSAPP_API_TOKEN: 'k' }, '/');
+    expect(c.fileRoots).toEqual([path.join(dir, 'files')]);
+  });
+
+  it('never defaults to the home directory', () => {
+    const c = loadConfig({ WHATSAPP_STATE_DIR: dir, WHATSAPP_API_TOKEN: 'k' }, os.homedir());
     expect(c.fileRoots).toEqual([path.join(dir, 'files')]);
   });
 

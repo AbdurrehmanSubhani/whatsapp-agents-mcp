@@ -15,6 +15,8 @@ import {
   type AuthInfo,
 } from '@modelcontextprotocol/server';
 import { ConfigError } from '../config.js';
+import { loadOrCreateHttpToken } from '../credentials.js';
+import { isLoopbackHost } from '../net.js';
 import { createWhatsAppServer, type ServerDeps } from '../server.js';
 import { SERVER_NAME, SERVER_VERSION } from '../version.js';
 
@@ -26,10 +28,10 @@ export interface HttpOptions {
 
 export interface RunningHttp {
   url: string;
+  /** Set when the server generated its own bearer token (loopback, none configured). */
+  tokenFile?: string;
   close(): Promise<void>;
 }
-
-const LOOPBACK = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
 
 /**
  * Streamable HTTP endpoint. `createMcpHandler` serves 2026-07-28 clients and, by default,
@@ -39,15 +41,35 @@ const LOOPBACK = new Set(['127.0.0.1', 'localhost', '::1', '[::1]']);
  */
 export async function startHttp(deps: ServerDeps, o: HttpOptions): Promise<RunningHttp> {
   const { config, feed, logger } = deps;
-  const { path: mcpPath, bearerToken } = config.http;
-  const loopback = LOOPBACK.has(o.host);
+  const { path: mcpPath, noAuth } = config.http;
+  const loopback = isLoopbackHost(o.host);
 
-  if (!loopback && !bearerToken) {
+  if (noAuth && (!loopback || config.http.bearerToken)) {
+    throw new ConfigError(
+      config.http.bearerToken
+        ? 'Set either MCP_HTTP_NO_AUTH or MCP_HTTP_BEARER_TOKEN, not both.'
+        : `MCP_HTTP_NO_AUTH only applies to loopback; refusing to serve ${o.host} without authentication.`,
+    );
+  }
+  if (!loopback && !config.http.bearerToken) {
     throw new ConfigError(`Refusing to listen on ${o.host} without MCP_HTTP_BEARER_TOKEN: anyone on the network could use your WhatsApp agent.`);
   }
   if (!loopback && config.http.allowedHosts.length === 0) {
     throw new ConfigError(`Listening on ${o.host} requires MCP_HTTP_ALLOWED_HOSTS (the Host names clients will use), for DNS-rebinding protection.`);
   }
+
+  // Loopback is not a security boundary between local users and processes (MCP security best
+  // practices: local HTTP servers should require a token), so generate one when none is configured.
+  let bearerToken = config.http.bearerToken;
+  let tokenFile: string | undefined;
+  if (!bearerToken && !noAuth) {
+    try {
+      ({ token: bearerToken, file: tokenFile } = loadOrCreateHttpToken(config.stateDir));
+    } catch (e) {
+      throw new ConfigError(`Could not load or create the HTTP bearer token: ${(e as Error).message}`);
+    }
+  }
+
   const allowedHosts = [...(loopback ? localhostAllowedHostnames() : []), ...config.http.allowedHosts];
   const allowedOrigins = [...localhostAllowedOrigins(), ...config.http.allowedOrigins];
   const verifier = bearerToken ? staticTokenVerifier(bearerToken) : undefined;
@@ -93,10 +115,12 @@ export async function startHttp(deps: ServerDeps, o: HttpOptions): Promise<Runni
   const addr = server.address() as AddressInfo;
   const hostPart = addr.family === 'IPv6' ? `[${addr.address}]` : addr.address;
   const url = `http://${hostPart}:${addr.port}${mcpPath}`;
-  logger.info('http server ready', { url, auth: verifier ? 'bearer' : 'none', backgroundPoll: o.backgroundPoll });
+  logger.info('http server ready', { url, auth: verifier ? 'bearer' : 'none', ...(tokenFile ? { tokenFile } : {}), backgroundPoll: o.backgroundPoll });
+  if (!verifier) logger.warn('HTTP authentication is off (MCP_HTTP_NO_AUTH): any local process or user can use this server.');
 
   return {
     url,
+    ...(tokenFile ? { tokenFile } : {}),
     close: async () => {
       await feed.stop();
       await mcp.close();
