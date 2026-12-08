@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import { silentLogger, type Logger } from '../logger.js';
+import { insecureUrlReason } from '../net.js';
 import { WhatsAppApiError, WhatsAppErrorCode } from './errors.js';
 import { Mutex, RollingWindowLimiter } from './rateLimiter.js';
 import {
@@ -64,6 +65,8 @@ export class WhatsAppClient {
     if (!opts.token) throw new Error('WhatsApp API token is required');
     this.token = opts.token;
     this.baseUrl = (opts.baseUrl ?? 'https://api.whatsapp.com/agent/v1').replace(/\/+$/, '');
+    const insecure = insecureUrlReason(this.baseUrl);
+    if (insecure) throw new Error(`WhatsApp API base URL ${insecure}`);
     this.fetchImpl = opts.fetch ?? globalThis.fetch.bind(globalThis);
     this.log = opts.logger ?? silentLogger;
     this.sleep = opts.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
@@ -171,12 +174,14 @@ export class WhatsAppClient {
     });
   }
 
-  /** Download the bytes behind a media `url`. The token is only ever sent to a platform host. */
+  /**
+   * Download the bytes behind a media `url`. The token is only ever sent to the API's own origin
+   * (same scheme, host and port) or over https to a platform media host.
+   */
   async downloadMediaUrl(url: string, signal?: AbortSignal): Promise<Uint8Array> {
     const u = new URL(url);
-    const base = new URL(this.baseUrl);
-    const trusted = u.host === base.host || (u.protocol === 'https:' && MEDIA_HOST.test(u.hostname));
-    if (!trusted) throw new WhatsAppApiError({ status: 0, message: `Refusing to send the API token to untrusted media host ${u.hostname}` });
+    const trusted = u.origin === new URL(this.baseUrl).origin || (u.protocol === 'https:' && MEDIA_HOST.test(u.hostname));
+    if (!trusted) throw new WhatsAppApiError({ status: 0, message: `Refusing to send the API token to untrusted media host ${u.protocol}//${u.host}` });
 
     const res = await this.raw('GET media url', url, { method: 'GET' }, 120_000, signal);
     if (!res.ok) throw WhatsAppApiError.fromResponse(res.status, await safeJson(res), 'GET media url');

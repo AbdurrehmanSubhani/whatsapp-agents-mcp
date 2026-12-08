@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -18,6 +19,7 @@ export type KeySource = 'env' | 'env-file' | 'keychain' | 'file';
 const SERVICE = 'whatsapp-agents-mcp';
 const ACCOUNT = 'api-key';
 const FILE = 'credentials.json';
+const HTTP_TOKEN_FILE = 'http-token';
 
 export class CredentialError extends Error {
   override name = 'CredentialError';
@@ -90,11 +92,11 @@ export interface ResolvedToken {
   where: string;
 }
 
-export function resolveToken(
-  env: NodeJS.ProcessEnv,
-  stateDir: string,
-  keychain: Keychain | undefined = systemKeychain(env),
-): ResolvedToken | undefined {
+/**
+ * `keychain` is required on purpose: `undefined` means "no keychain". A default parameter here
+ * would also fire for an explicit `undefined`, silently reading the real OS keychain.
+ */
+export function resolveToken(env: NodeJS.ProcessEnv, stateDir: string, keychain: Keychain | undefined): ResolvedToken | undefined {
   const fromEnv = env.WHATSAPP_API_TOKEN?.trim();
   if (fromEnv) return { token: fromEnv, source: 'env', where: 'WHATSAPP_API_TOKEN' };
 
@@ -141,13 +143,40 @@ export function storeToken(stateDir: string, token: string, keychain: Keychain |
 }
 
 function writeFile(stateDir: string, token: string): StoredToken {
-  fs.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
   const file = credentialsPath(stateDir);
-  const tmp = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify({ token }, null, 2) + '\n', { mode: 0o600 });
-  fs.chmodSync(tmp, 0o600); // `mode` only applies when a file is created
-  fs.renameSync(tmp, file);
+  writePrivate(file, JSON.stringify({ token }, null, 2) + '\n');
   return { location: 'file', where: file };
+}
+
+/** Atomically write an owner-only file. `wx` never writes through a pre-existing file or symlink. */
+function writePrivate(file: string, content: string): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+  const tmp = `${file}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`;
+  fs.writeFileSync(tmp, content, { mode: 0o600, flag: 'wx' });
+  fs.renameSync(tmp, file);
+}
+
+export function httpTokenPath(stateDir: string): string {
+  return path.join(stateDir, HTTP_TOKEN_FILE);
+}
+
+/**
+ * Bearer token for the HTTP transport on loopback when none is configured: read from
+ * `<state dir>/http-token`, or created there once (256 random bits, mode 0600) so clients keep working
+ * across restarts. Without it, any local process or user could drive the agent.
+ */
+export function loadOrCreateHttpToken(stateDir: string): { token: string; file: string } {
+  const file = httpTokenPath(stateDir);
+  try {
+    const token = fs.readFileSync(file, 'utf8').trim();
+    if (token.length < 16) throw new CredentialError(`${file} holds a token shorter than 16 characters; delete it to generate a new one.`);
+    return { token, file };
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
+  }
+  const token = randomBytes(32).toString('hex');
+  writePrivate(file, token + '\n');
+  return { token, file };
 }
 
 /** Remove the saved key from the keychain and the file. */

@@ -4,7 +4,7 @@ import { Client, InMemoryTransport } from '@modelcontextprotocol/client';
 import { afterEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { attachChannel, CHANNEL_NOTIFICATION, PERMISSION_REQUEST, PERMISSION_VERDICT } from '../src/channel.js';
-import { createWhatsAppServer } from '../src/server.js';
+import { buildInstructions, createWhatsAppServer } from '../src/server.js';
 import { makeHarness, type Harness } from './helpers/setup.js';
 
 let h: Harness;
@@ -45,6 +45,16 @@ describe('MCP tools', () => {
     expect(tools.every((t) => t.outputSchema)).toBe(true);
     expect(client.getInstructions()).toMatch(/whatsapp_get_updates/);
     expect(client.getServerCapabilities()?.experimental).toBeUndefined();
+  });
+
+  it('tells the agent how replies reach it in each mode', () => {
+    const pull = buildInstructions(false);
+    const push = buildInstructions(true);
+    expect(pull).toMatch(/not pushed/);
+    expect(pull).toMatch(/wait_seconds=25/);
+    expect(pull).toMatch(/#receiving-messages-pull-or-push/);
+    expect(push).toMatch(/<channel source=/);
+    expect(push).not.toMatch(/not pushed/);
   });
 
   it('reads messages with a cursor, then replies to the last sender by default', async () => {
@@ -120,6 +130,29 @@ describe('MCP tools', () => {
 
     const traversal = await client.callTool({ name: 'whatsapp_send_media', arguments: { path: '../state/x.pdf', to: h.fake.creator } });
     expect(traversal.isError).toBe(true);
+  });
+
+  it('refuses hidden files, symlink escapes and the state folder, even inside an allowed root', async () => {
+    // Root = the whole test dir, which also contains the state folder (like a root of $HOME).
+    h = await makeHarness({ WHATSAPP_FILE_ROOTS: '.' });
+    const { ct } = await connect();
+    await client.connect(ct);
+    const root = h.deps.config.fileRoots[0]!;
+    const send = (p: string) => client.callTool({ name: 'whatsapp_send_media', arguments: { path: p, kind: 'document', to: h.fake.creator } });
+
+    await fs.writeFile(path.join(root, '.env'), 'SECRET=1');
+    await fs.mkdir(path.join(root, '.ssh'));
+    await fs.writeFile(path.join(root, '.ssh', 'id_rsa'), 'key');
+    await fs.symlink(path.join(root, '.env'), path.join(root, 'innocent.pdf'));
+    await fs.symlink('/etc/hosts', path.join(root, 'hosts.pdf'));
+    await fs.writeFile(path.join(root, '..notes.pdf'), '%PDF-1.4');
+
+    for (const p of ['.env', '.ssh/id_rsa', 'innocent.pdf']) expect(text(await send(p))).toMatch(/hidden/);
+    expect(text(await send('hosts.pdf'))).toMatch(/outside the allowed directories/);
+    expect(text(await send(path.relative(root, h.deps.store.file)))).toMatch(/state folder/);
+    // A name that merely starts with ".." is inside the root (not a parent reference), but hidden.
+    expect(text(await send('..notes.pdf'))).toMatch(/hidden/);
+    expect(h.fake.sent).toHaveLength(0);
   });
 
   it('enforces platform media limits before uploading', async () => {

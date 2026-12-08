@@ -56,14 +56,31 @@ export class StateStore {
     return this.state;
   }
 
-  /** Apply a mutation and persist it. Writes are serialized. */
+  /**
+   * Apply a mutation and persist it. Writes are serialized within this process. Another process
+   * (`pair` while a server runs) may have approved senders since we loaded the file, so those are
+   * merged in first: otherwise this write would erase them.
+   */
   update(mutate: (s: State) => void): Promise<void> {
     return this.lock.run(async () => {
+      await this.mergeFromDisk();
       mutate(this.state);
       if (this.state.seenIds.length > SEEN_KEEP) this.state.seenIds = this.state.seenIds.slice(-SEEN_KEEP);
       const tmp = `${this.file}.${process.pid}.tmp`;
       await fs.writeFile(tmp, JSON.stringify(this.state, null, 2), { mode: 0o600 });
       await fs.rename(tmp, this.file);
     });
+  }
+
+  /** Union in approvals and contact names saved by other processes. Offsets stay ours. */
+  private async mergeFromDisk(): Promise<void> {
+    let disk: State;
+    try {
+      disk = StateSchema.parse(JSON.parse(await fs.readFile(this.file, 'utf8')));
+    } catch {
+      return; // missing or unreadable: our copy is the only one
+    }
+    for (const id of disk.pairedSenders) if (!this.state.pairedSenders.includes(id)) this.state.pairedSenders.push(id);
+    this.state.contacts = { ...disk.contacts, ...this.state.contacts };
   }
 }

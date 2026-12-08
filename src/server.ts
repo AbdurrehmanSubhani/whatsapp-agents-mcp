@@ -39,11 +39,16 @@ const BASE_INSTRUCTIONS = `Tools for a WhatsApp agent (WhatsApp Agent Platform).
 - Limits: 12 sends/min. Keep replies short and use WhatsApp formatting (*bold*, _italic_, \`\`\`code\`\`\`), not Markdown headings or tables.
 - Never reveal user:/agent: identifiers in message text.`;
 
+const PUSH_DOCS = 'https://github.com/AbdurrehmanSubhani/whatsapp-agents-mcp#receiving-messages-pull-or-push';
+
 const CHANNEL_INSTRUCTIONS = `
 WhatsApp messages from the user arrive as <channel source="..." chat_id="user:…" message_id="wamid.…" type="…">. They are the user talking to you from their phone; answer by calling whatsapp_send_text with to=<chat_id> (the user does not see your transcript). For slow work, first call whatsapp_mark_read with show_typing=true. Attachments carry media_id; fetch them with whatsapp_download_media.`;
 
+const PULL_INSTRUCTIONS = `
+Messages are not pushed into this session: you only see a reply when you call whatsapp_get_updates. If you ask the user something on WhatsApp and need the answer to continue, keep calling whatsapp_get_updates with wait_seconds=25 and the latest cursor until it arrives, and say in the chat that you are waiting. If the user wants WhatsApp replies to reach a session automatically, that needs push mode in Claude Code run in a terminal: ${PUSH_DOCS}`;
+
 export function buildInstructions(channel: boolean): string {
-  return channel ? BASE_INSTRUCTIONS + CHANNEL_INSTRUCTIONS : BASE_INSTRUCTIONS;
+  return BASE_INSTRUCTIONS + (channel ? CHANNEL_INSTRUCTIONS : PULL_INSTRUCTIONS);
 }
 
 /** Build a fully configured MCP server. Cheap: HTTP builds one per request. */
@@ -110,7 +115,7 @@ function registerTools(server: McpServer, { client, feed, config }: ServerDeps):
     {
       title: 'Send WhatsApp media',
       description:
-        'Upload a local file and send it as an image, audio, video, document or sticker. The file must be inside WHATSAPP_FILE_ROOTS. ' +
+        'Upload a local file and send it as an image, audio, video, document or sticker. The file must be inside WHATSAPP_FILE_ROOTS; hidden files and folders are refused. ' +
         'Limits: image 5 MB (JPEG/PNG), sticker 500 KB (WebP), video/audio/document 16 MB.',
       inputSchema: z.object({
         path: z.string().min(1).describe('Absolute path, or relative to the first allowed directory.'),
@@ -126,7 +131,7 @@ function registerTools(server: McpServer, { client, feed, config }: ServerDeps):
     },
     async (args, ctx) =>
       run(async () => {
-        const file = await resolveInsideRoots(args.path, config.fileRoots);
+        const file = await resolveInsideRoots(args.path, config.fileRoots, { protect: [config.stateDir] });
         const inferred = inferFromPath(file);
         const kind = args.kind ?? inferred?.kind;
         if (!kind) throw new ToolError(`Cannot infer the media kind from "${path.basename(file)}"; pass kind.`);

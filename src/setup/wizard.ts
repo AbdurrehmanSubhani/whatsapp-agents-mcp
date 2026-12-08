@@ -226,7 +226,8 @@ async function setup(o: SetupOptions): Promise<number> {
       '',
       '    "Send me a WhatsApp message saying hi"',
       '',
-      `Live push into an open session: ${DOCS}#live-push-always-connected-sessions`,
+      'Agents read your replies when they check for messages. To have replies pushed into',
+      `an open Claude Code session instead: ${DOCS}#receiving-messages-pull-or-push`,
     ].join('\n'),
     'Next',
   );

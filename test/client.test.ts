@@ -92,4 +92,18 @@ describe('WhatsAppClient', () => {
     const { client } = make();
     await expect(client.downloadMediaUrl('https://evil.example.com/x')).rejects.toThrow(/untrusted media host/);
   });
+
+  it('never sends the token over plain http, even to the API host', async () => {
+    const { fake, client } = make();
+    const host = new URL(fake.baseUrl).host;
+    await expect(client.downloadMediaUrl(`http://${host}/lookaside/x/content`)).rejects.toThrow(/untrusted media host/);
+    await expect(client.downloadMediaUrl('http://lookaside.fbsbx.com/x')).rejects.toThrow(/untrusted media host/);
+    expect(fake.log).toHaveLength(0);
+  });
+
+  it('requires an https base URL except on loopback', () => {
+    expect(() => new WhatsAppClient({ token: 't', baseUrl: 'http://api.whatsapp.com/agent/v1' })).toThrow(/https/);
+    expect(() => new WhatsAppClient({ token: 't', baseUrl: 'http://127.0.0.1:8080/agent/v1' })).not.toThrow();
+    expect(() => new WhatsAppClient({ token: 't', baseUrl: 'http://localhost:8080/agent/v1' })).not.toThrow();
+  });
 });

@@ -69,6 +69,24 @@ describe('UpdateFeed', () => {
     expect(reopened.get()).toMatchObject({ offset: 1, lastSender: h.fake.creator, contacts: { [h.fake.creator]: 'Alex' } });
   });
 
+  it('keeps a sender paired by another process (e.g. `pair` while the server runs)', async () => {
+    h = await makeHarness({ WHATSAPP_ALLOWED_SENDERS: '' });
+    // `pair` runs in its own process with its own StateStore on the same file.
+    const pairProcess = await StateStore.open(h.deps.config.stateDir, h.fake.token);
+    await pairProcess.update((s) => {
+      s.pairedSenders.push(h.fake.creator);
+    });
+
+    h.fake.pushText('after pairing');
+    await h.deps.feed.pollOnce(0);
+
+    // The running server lets the new sender through without a restart...
+    expect(h.deps.feed.read(undefined, 50, false).entries).toHaveLength(1);
+    // ...and its own write did not erase the pairing on disk.
+    const onDisk = await StateStore.open(h.deps.config.stateDir, h.fake.token);
+    expect(onDisk.get().pairedSenders).toEqual([h.fake.creator]);
+  });
+
   it('delivers to waiters while polling in the background', async () => {
     h = await makeHarness();
     h.fake.emptyPollHoldMs = 200;

@@ -84,7 +84,7 @@ suite('setup command', () => {
     expect([...configs.keys()].some((f) => f.endsWith('.codex/config.toml'))).toBe(true);
     expect(configs.get('.cursor/mcp.json')).toBeDefined();
     expect(JSON.parse(configs.get('.cursor/mcp.json')!)).toEqual({
-      mcpServers: { whatsapp: { command: 'npx', args: ['-y', 'whatsapp-agents-mcp'] } },
+      mcpServers: { whatsapp: { command: 'npx', args: ['-y', 'whatsapp-agents-mcp@1'] } },
     });
   });
 

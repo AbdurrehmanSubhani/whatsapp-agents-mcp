@@ -34,7 +34,7 @@ GitHub Copilot CLI and 15 more. Prefer editing config files yourself? See
 - [What you can do](#what-you-can-do)
 - [Quick start](#quick-start)
 - [Setup by client](#setup-by-client)
-- [Live push: always-connected sessions](#live-push-always-connected-sessions)
+- [Receiving messages: pull or push](#receiving-messages-pull-or-push)
 - [Tools](#tools)
 - [How it works](#how-it-works)
 - [Configuration](#configuration)
@@ -57,8 +57,8 @@ unofficial clients.
   receipts and typing indicators.
 - **Any client, every transport:** stdio and Streamable HTTP, each serving clients on the current
   `2026-07-28` MCP spec and on older ones.
-- **Live push:** inbound messages appear in an open agent session as they arrive, in clients that
-  support MCP channels.
+- **Live push:** in Claude Code, your messages appear in an open session as they arrive. Every other
+  client reads them with a tool call ([pull or push](#receiving-messages-pull-or-push)).
 - **Approve from your phone:** reply `yes abcde` to let the agent run a command.
 - **Safe by default:** sender allowlist, sandboxed file access, localhost-only HTTP with
   DNS-rebinding protection and optional bearer auth.
@@ -136,7 +136,7 @@ CLI reads `~/.gemini/settings.json`.
   "mcpServers": {
     "whatsapp": {
       "command": "npx",
-      "args": ["-y", "whatsapp-agents-mcp"],
+      "args": ["-y", "whatsapp-agents-mcp@1"],
       "env": { "WHATSAPP_API_TOKEN": "your-key" }
     }
   }
@@ -157,7 +157,7 @@ Add this to `.vscode/mcp.json`. VS Code prompts for the key and keeps it out of 
     "whatsapp": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "whatsapp-agents-mcp"],
+      "args": ["-y", "whatsapp-agents-mcp@1"],
       "env": { "WHATSAPP_API_TOKEN": "${input:wa-token}" }
     }
   }
@@ -172,7 +172,7 @@ Add this to `.vscode/mcp.json`. VS Code prompts for the key and keeps it out of 
 ```toml
 [mcp_servers.whatsapp]
 command = "npx"
-args = ["-y", "whatsapp-agents-mcp"]
+args = ["-y", "whatsapp-agents-mcp@1"]
 env = { WHATSAPP_API_TOKEN = "your-key" }
 ```
 
@@ -182,7 +182,7 @@ env = { WHATSAPP_API_TOKEN = "your-key" }
 <summary><b>Command-line clients with <code>mcp add</code></b></summary>
 
 ```bash
-claude mcp add -s user whatsapp -e WHATSAPP_API_TOKEN=your-key -- npx -y whatsapp-agents-mcp
+claude mcp add -s user whatsapp -e WHATSAPP_API_TOKEN=your-key -- npx -y whatsapp-agents-mcp@1
 ```
 
 </details>
@@ -197,7 +197,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 const client = new Client({ name: 'my-agent', version: '1.0.0' });
 await client.connect(new StdioClientTransport({
   command: 'npx',
-  args: ['-y', 'whatsapp-agents-mcp'],
+  args: ['-y', 'whatsapp-agents-mcp@1'],
   env: { WHATSAPP_API_TOKEN: process.env.WHATSAPP_API_TOKEN! },
 }));
 
@@ -217,6 +217,17 @@ Run one server that every client or agent connects to:
 WHATSAPP_API_TOKEN=your-key npx -y whatsapp-agents-mcp http     # → http://127.0.0.1:3000/mcp
 ```
 
+Even on localhost, clients must authenticate: any local process or user can reach a loopback port. With
+no `MCP_HTTP_BEARER_TOKEN` set, the server generates a token on first start, saves it to
+`~/.whatsapp-agents-mcp/http-token` (mode 600) and reuses it. Clients send it as a header:
+
+```bash
+cat ~/.whatsapp-agents-mcp/http-token    # then send: Authorization: Bearer <that token>
+```
+
+`MCP_HTTP_NO_AUTH=1` turns authentication off. It only works on loopback, and only makes sense where
+nothing else runs on the machine.
+
 HTTP mode is stateless and scales without session affinity, and `GET /healthz` reports liveness. To
 expose it beyond localhost you must set all three of the following. Without them it refuses to start on
 a non-loopback interface:
@@ -233,24 +244,59 @@ HTTPS.
 
 </details>
 
-## Live push: always-connected sessions
+## Receiving messages: pull or push
 
-With plain tools, the agent checks for messages by calling `whatsapp_get_updates`. Its `wait_seconds`
-parameter long-polls, so an agent loop can wait for the next message cheaply.
+The WhatsApp Agent Platform has no webhooks. Its only way to receive messages is the long-poll endpoint
+`GET /agent/v1/updates`: the request stays open and returns as soon as a message arrives, or after at
+most 25 seconds with nothing. This server keeps that single poll open for you. What differs is how a
+message then reaches your agent:
 
-Some clients also accept **server-pushed messages**. Start the server with `--channel` and each message
-you send from your phone lands in the open session as it arrives, so you can drive your agent from
-anywhere. Today this is implemented for
-[Claude Code channels](https://code.claude.com/docs/en/channels), a research preview:
+| | Pull (default) | Push (`--channel`) |
+|---|---|---|
+| How the agent gets your message | It calls `whatsapp_get_updates`, which can wait up to 25 s per call | The server injects it into the open session |
+| Your reply is seen | Only while the agent is working and checks for it | Within seconds, even when the session is idle |
+| Works in | Every MCP client | Claude Code in a terminal ([channels](https://code.claude.com/docs/en/channels), research preview) |
+| Good for | Notifications, reports, sending files, approvals during a task | Chatting with a session from your phone, back and forth |
+
+`setup` registers pull mode, which works everywhere.
+
+### Pull mode: getting the agent to wait for your reply
+
+The agent only sees a reply when it calls `whatsapp_get_updates`, so once its turn ends, a reply you send
+afterwards waits until the next time it checks. If you want an answer from your phone in the middle of a
+task, ask for it, for example *"message me on WhatsApp and wait for my reply"*. The agent then keeps
+calling `whatsapp_get_updates` with `wait_seconds` until your reply arrives.
+
+### Push mode in Claude Code
+
+Run push in its own folder, so it doesn't change your other sessions:
 
 ```bash
 mkdir -p ~/whatsapp-channel && cd ~/whatsapp-channel
-claude mcp add -s local whatsapp -e WHATSAPP_API_TOKEN=your-key -- npx -y whatsapp-agents-mcp --channel
+claude mcp add -s local whatsapp -- npx -y whatsapp-agents-mcp@1 --channel
 claude --dangerously-load-development-channels server:whatsapp
 ```
 
-- Use a dedicated folder and run only **one** push session per agent.
-- Add `-e WHATSAPP_PERMISSION_RELAY=1` to approve the agent's tool use from WhatsApp.
+The key comes from your keychain (run `setup` first). A local-scope entry
+[takes precedence](https://code.claude.com/docs/en/mcp#scope-hierarchy-and-precedence) over the
+user-scope one that `setup` added, so only sessions in this folder use push. What push needs:
+
+- **Claude Code in an interactive terminal.** Having `--channel` in the server's config isn't enough: the
+  session must also be started with `--dangerously-load-development-channels server:whatsapp`, and Claude
+  Code ignores that flag with `-p` or the Agent SDK. The Claude desktop app runs Claude Code in that
+  non-interactive (stream-json) mode, so its sessions don't receive pushes; use pull mode there.
+- **A claude.ai or Anthropic Console login.** Channels are not available on Amazon Bedrock, Google Cloud
+  or Microsoft Foundry.
+- **On Team and Enterprise plans, an admin must turn channels on** (`channelsEnabled`). Individual Pro,
+  Max and Ultra accounts don't need this.
+- **One push session per WhatsApp agent.** The platform allows one open poll per agent. Two sessions
+  polling the same agent take turns and each sees only some messages.
+
+Add `-e WHATSAPP_PERMISSION_RELAY=1` to the `claude mcp add` line to approve the agent's tool use from
+WhatsApp.
+
+Other clients will get push once they support a server-to-session message channel. Until then, use pull
+mode.
 
 ## Tools
 
@@ -295,14 +341,15 @@ flowchart LR
 | `WHATSAPP_DISABLE_KEYCHAIN` | `0` | Set to `1` to never read or write the OS keychain. |
 | `WHATSAPP_ALLOWED_SENDERS` | none | Comma-separated `user:<id>` values, or `*` for anyone. Merged with accounts approved by `pair`. |
 | `WHATSAPP_START_FROM` | `new` | `new` ignores messages received before the first run; `all` replays the platform's 30-day backlog. |
-| `WHATSAPP_FILE_ROOTS` | current directory (`<state dir>/files` if that's `/`) | Comma-separated folders that `send_media` may read from. Downloads go to `<first folder>/whatsapp-media`. |
+| `WHATSAPP_FILE_ROOTS` | current directory (`<state dir>/files` if that's `/` or your home folder) | Comma-separated folders that `send_media` may read from. Hidden files and folders inside them are never sent. Downloads go to `<first folder>/whatsapp-media`. |
 | `WHATSAPP_STATE_DIR` | `~/.whatsapp-agents-mcp` | Offsets, approved senders and contact names, plus `credentials.json` when no keychain is available. Files are mode 600. |
 | `WHATSAPP_BACKGROUND_POLL` | on for HTTP and push mode, off for plain stdio | Poll continuously instead of only when `whatsapp_get_updates` is called. |
-| `WHATSAPP_PERMISSION_RELAY` | `0` | Relay tool-approval prompts to WhatsApp (push mode). |
+| `WHATSAPP_PERMISSION_RELAY` | `0` | Relay tool-approval prompts to WhatsApp (push mode). Refused with `WHATSAPP_ALLOWED_SENDERS=*`. |
 | `WHATSAPP_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. JSON lines on stderr; stdout is reserved for MCP. |
-| `WHATSAPP_API_BASE_URL` | `https://api.whatsapp.com/agent/v1` | Override for testing. |
+| `WHATSAPP_API_BASE_URL` | `https://api.whatsapp.com/agent/v1` | Override for testing. Must be `https`, except on localhost. |
 | `MCP_HTTP_HOST` / `MCP_HTTP_PORT` / `MCP_HTTP_PATH` | `127.0.0.1` / `3000` / `/mcp` | HTTP listener; `--host` and `--port` override them. |
-| `MCP_HTTP_BEARER_TOKEN` | none | Require this bearer token (at least 16 characters). |
+| `MCP_HTTP_BEARER_TOKEN` | generated into `<state dir>/http-token` on loopback | Require this bearer token (at least 16 characters). Required on any other interface. |
+| `MCP_HTTP_NO_AUTH` | `0` | Set to `1` to serve loopback with no token. Refused on any other interface. |
 | `MCP_HTTP_ALLOWED_HOSTS` / `MCP_HTTP_ALLOWED_ORIGINS` | none | Extra accepted `Host` names and `Origin` hostnames. |
 
 ```text
@@ -319,19 +366,26 @@ whatsapp-agents-mcp --help | --version
 
 - **Sender gating.** Messages from senders you haven't approved are withheld and never reach the model.
   An open chat line into an AI agent is a prompt-injection vector, and with permission relay on,
-  whoever can reply can approve tool use.
+  whoever can reply can approve tool use. That is why permission relay refuses to start with
+  `WHATSAPP_ALLOWED_SENDERS=*`.
 - **File sandbox.** `whatsapp_send_media` only reads inside `WHATSAPP_FILE_ROOTS`. Paths are resolved
-  through symlinks, so `..` and links can't escape.
+  through symlinks, so `..` and links can't escape. Hidden files and folders (`.env`, `.ssh/`, `.git/`)
+  and the server's state folder are refused even inside a root, and the root never defaults to `/` or
+  your home folder.
 - **Token handling.** The key is looked up in this order: `WHATSAPP_API_TOKEN`, then
   `WHATSAPP_API_TOKEN_FILE`, then the OS keychain, then `~/.whatsapp-agents-mcp/credentials.json`
   (mode 600). That file is used only where no keychain exists, such as headless Linux, WSL or CI.
   `setup` stores the key in the keychain, as
   [MCP's local-server security guide](https://modelcontextprotocol.io/docs/tutorials/security/local-server-security)
   recommends, so agent configs never contain it. On Linux it requires the Secret Service and never uses
-  the non-persistent kernel keyring. The key is only sent to the platform's own hosts and is
-  never logged.
-- **HTTP.** The server binds to loopback by default and validates `Host` and `Origin`. On any other
-  interface it requires both a bearer token (compared in constant time) and an allowlist of host names.
+  the non-persistent kernel keyring. The key is only sent over https to the platform's own hosts and
+  is never logged.
+- **HTTP.** The server binds to loopback by default, validates `Host` and `Origin`, and requires a
+  bearer token (compared in constant time) even on loopback, generating one when none is set. On any
+  other interface it requires a configured token and an allowlist of host names.
+- **Pinned launches.** `setup` registers `npx -y whatsapp-agents-mcp@1`, so a client launch never pulls
+  in a new major version unasked. Releases are published from CI with npm trusted publishing and
+  provenance.
 
 To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
@@ -395,8 +449,13 @@ above), and put it behind HTTPS.
   push mode in one place only, or run a single shared HTTP server.
 - **`400` with error code `100` on every call.** The API key was rotated or revoked; regenerate it in
   WhatsApp.
-- **Push mode never shows messages.** Check that your client has channels enabled for this server, then
-  try `MCP_PROTOCOL_NEGOTIATION=legacy`.
+- **The agent doesn't see my reply.** In pull mode the agent only reads messages when it calls
+  `whatsapp_get_updates`, so a reply sent after its turn ended waits until it checks again. Ask it to
+  wait for your reply, or use [push mode](#push-mode-in-claude-code).
+- **Push mode never shows messages.** Check that the session was started in a terminal with
+  `--dangerously-load-development-channels server:whatsapp`, that the entry it loads has `--channel`
+  (`claude mcp get whatsapp`), and, on Team or Enterprise, that channels are enabled. Then try
+  `MCP_PROTOCOL_NEGOTIATION=legacy`. Sessions in the Claude desktop app can't receive pushes.
 
 ## Contributing
 
