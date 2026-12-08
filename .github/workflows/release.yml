@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag like v1.1.0 (matching package.json and server.json) to publish to npm,
+# Push a tag like v2.0.0 (matching package.json and server.json) to publish to npm,
 # the official MCP Registry, and GitHub Releases. Each step is skipped when that
 # version is already published, so re-running a release is safe.
 #

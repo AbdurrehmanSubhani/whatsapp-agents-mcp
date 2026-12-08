@@ -136,7 +136,7 @@ CLI reads `~/.gemini/settings.json`.
   "mcpServers": {
     "whatsapp": {
       "command": "npx",
-      "args": ["-y", "whatsapp-agents-mcp@1"],
+      "args": ["-y", "whatsapp-agents-mcp@2"],
       "env": { "WHATSAPP_API_TOKEN": "your-key" }
     }
   }
@@ -157,7 +157,7 @@ Add this to `.vscode/mcp.json`. VS Code prompts for the key and keeps it out of 
     "whatsapp": {
       "type": "stdio",
       "command": "npx",
-      "args": ["-y", "whatsapp-agents-mcp@1"],
+      "args": ["-y", "whatsapp-agents-mcp@2"],
       "env": { "WHATSAPP_API_TOKEN": "${input:wa-token}" }
     }
   }
@@ -172,7 +172,7 @@ Add this to `.vscode/mcp.json`. VS Code prompts for the key and keeps it out of 
 ```toml
 [mcp_servers.whatsapp]
 command = "npx"
-args = ["-y", "whatsapp-agents-mcp@1"]
+args = ["-y", "whatsapp-agents-mcp@2"]
 env = { WHATSAPP_API_TOKEN = "your-key" }
 ```
 
@@ -182,7 +182,7 @@ env = { WHATSAPP_API_TOKEN = "your-key" }
 <summary><b>Command-line clients with <code>mcp add</code></b></summary>
 
 ```bash
-claude mcp add -s user whatsapp -e WHATSAPP_API_TOKEN=your-key -- npx -y whatsapp-agents-mcp@1
+claude mcp add -s user whatsapp -e WHATSAPP_API_TOKEN=your-key -- npx -y whatsapp-agents-mcp@2
 ```
 
 </details>
@@ -197,7 +197,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 const client = new Client({ name: 'my-agent', version: '1.0.0' });
 await client.connect(new StdioClientTransport({
   command: 'npx',
-  args: ['-y', 'whatsapp-agents-mcp@1'],
+  args: ['-y', 'whatsapp-agents-mcp@2'],
   env: { WHATSAPP_API_TOKEN: process.env.WHATSAPP_API_TOKEN! },
 }));
 
@@ -273,7 +273,7 @@ Run push in its own folder, so it doesn't change your other sessions:
 
 ```bash
 mkdir -p ~/whatsapp-channel && cd ~/whatsapp-channel
-claude mcp add -s local whatsapp -- npx -y whatsapp-agents-mcp@1 --channel
+claude mcp add -s local whatsapp -- npx -y whatsapp-agents-mcp@2 --channel
 claude --dangerously-load-development-channels server:whatsapp
 ```
 
@@ -383,7 +383,7 @@ whatsapp-agents-mcp --help | --version
 - **HTTP.** The server binds to loopback by default, validates `Host` and `Origin`, and requires a
   bearer token (compared in constant time) even on loopback, generating one when none is set. On any
   other interface it requires a configured token and an allowlist of host names.
-- **Pinned launches.** `setup` registers `npx -y whatsapp-agents-mcp@1`, so a client launch never pulls
+- **Pinned launches.** `setup` registers `npx -y whatsapp-agents-mcp@2`, so a client launch never pulls
   in a new major version unasked. Releases are published from CI with npm trusted publishing and
   provenance.
 

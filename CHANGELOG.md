@@ -4,7 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.0.0] - 2026-12-08
+
+### Upgrading from 1.x
+
+- Agents registered by 1.x `setup` run the unpinned `npx -y whatsapp-agents-mcp`, so they start 2.0.0 on
+  their next launch. Re-run `npx -y whatsapp-agents-mcp setup` to pin them to `@2`.
+- HTTP clients now need `Authorization: Bearer <token>`: use the token in `<state dir>/http-token`, or set
+  `MCP_HTTP_BEARER_TOKEN`.
+- If an agent sends files from hidden folders or the state folder, move them elsewhere first.
 
 ### Security
 
@@ -82,5 +90,6 @@ All notable changes to this project are documented here. The format follows
   limits, and a retry policy that never double-sends.
 - HTTP hardening: loopback by default, Host/Origin validation, optional bearer auth.
 
+[2.0.0]: https://github.com/AbdurrehmanSubhani/whatsapp-agents-mcp/releases/tag/v2.0.0
 [1.1.0]: https://github.com/AbdurrehmanSubhani/whatsapp-agents-mcp/releases/tag/v1.1.0
 [0.1.0]: https://github.com/AbdurrehmanSubhani/whatsapp-agents-mcp/releases/tag/v0.1.0
